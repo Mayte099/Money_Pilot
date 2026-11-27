@@ -1,6 +1,7 @@
 package com.example.money_pilot.controlador.tareas
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
@@ -15,10 +16,10 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import com.example.money_pilot.Controlador.autenticacion.ControladorIngreso
-import com.example.money_pilot.Controlador.autenticacion.ControladorLogin
-import com.example.money_pilot.Controlador.autenticacion.controladorcrearcuenta
 import com.example.money_pilot.R
+import com.example.money_pilot.controlador.autenticacion.ControladorIngreso
+import com.example.money_pilot.controlador.autenticacion.ControladorLogin
+import com.example.money_pilot.controlador.autenticacion.controladorcrearcuenta
 import com.example.money_pilot.modelo.AppDatosCompartidos
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -40,7 +41,6 @@ class MainActivity : Activity() {
         Locale.setDefault(localeEs)
         val config = resources.configuration
         config.setLocale(localeEs)
-        createConfigurationContext(config)
 
         AppDatosCompartidos.iniciar(this)
 
@@ -140,7 +140,7 @@ class MainActivity : Activity() {
             cargarVistaMenuLateral()
         }
 
-        // Configurar Spinner de Meses
+        // Configurar Spinner de Meses con el MES ACTUAL dinámicamente
         val meses = arrayOf(
             "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
             "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -148,7 +148,11 @@ class MainActivity : Activity() {
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, meses)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spMeses?.adapter = adapter
-        spMeses?.setSelection(5) // Junio por defecto
+
+        val mesActualIndex = Calendar.getInstance().get(Calendar.MONTH)
+        spMeses?.setSelection(mesActualIndex)
+        tvSubtituloMes?.text = meses[mesActualIndex]
+        tvTituloGrafica?.text = "Gastos de ${meses[mesActualIndex].lowercase(localeEs)}"
 
         spMeses?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -233,32 +237,72 @@ class MainActivity : Activity() {
     private fun cargarVistaRegistrarIngreso() {
         setContentView(R.layout.ingreso)
 
-        val btnVolver = findViewById<ImageButton>(R.id.btnVolverIngreso)
+        val btnVolver = findViewById<View>(R.id.btnVolverIngreso)
+        val btnPerfil = findViewById<View>(R.id.btnPerfilIngreso)
+        val btnCategorias = findViewById<View>(R.id.btnCategoriasIngreso)
+        val btnAnalisis = findViewById<View>(R.id.btnAnalisisIngreso)
+        val btnMetas = findViewById<View>(R.id.btnMetasIngreso)
+
         val etMonto = findViewById<EditText>(R.id.etMontoIngreso)
-        val spCategoria = findViewById<Spinner>(R.id.spCategoriaIngreso)
         val etFecha = findViewById<EditText>(R.id.etFechaIngreso)
-        val spMetodo = findViewById<Spinner>(R.id.spMetodoIngreso)
+        val etCategoria = findViewById<EditText>(R.id.etCategoriaIngreso)
+        val etMetodo = findViewById<EditText>(R.id.etMetodoIngreso)
         val etDescripcion = findViewById<EditText>(R.id.etDescripcionIngreso)
+
+        val btnLimpiar = findViewById<Button>(R.id.btnLimpiarIngreso)
         val btnGuardar = findViewById<Button>(R.id.btnGuardarIngreso)
 
         btnVolver?.setOnClickListener {
             cargarVistaDashboard(nombreUsuarioActual)
         }
 
-        // Categorías
-        val categorias = arrayOf("Selecciona una categoría", "Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
-        val adapterCat = ArrayAdapter(this, android.R.layout.simple_spinner_item, categorias)
-        adapterCat.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spCategoria?.adapter = adapterCat
+        btnPerfil?.setOnClickListener {
+            AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
+            startActivity(Intent(this, PerfilActivity::class.java))
+        }
 
-        // Métodos de pago
-        val metodos = arrayOf("Selecciona un método", "Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
-        val adapterMet = ArrayAdapter(this, android.R.layout.simple_spinner_item, metodos)
-        adapterMet.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spMetodo?.adapter = adapterMet
+        btnCategorias?.setOnClickListener {
+            startActivity(Intent(this, CategoriasActivity::class.java))
+        }
 
-        // Fecha por defecto hoy y DatePicker configurado en español (es_ES)
-        val calendar = Calendar.getInstance(localeEs)
+        btnAnalisis?.setOnClickListener {
+            startActivity(Intent(this, AnalisisActivity::class.java))
+        }
+
+        btnMetas?.setOnClickListener {
+            startActivity(Intent(this, MetasActivity::class.java))
+        }
+
+        // Categorías con AlertDialog
+        etCategoria?.isFocusable = false
+        etCategoria?.isClickable = true
+        etCategoria?.setOnClickListener {
+            val categorias = arrayOf("Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
+            AlertDialog.Builder(this)
+                .setTitle("Selecciona una categoría")
+                .setItems(categorias) { _, which ->
+                    etCategoria.setText(categorias[which])
+                }
+                .show()
+        }
+
+        // Métodos de pago con AlertDialog
+        etMetodo?.isFocusable = false
+        etMetodo?.isClickable = true
+        etMetodo?.setOnClickListener {
+            val metodos = arrayOf("Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
+            AlertDialog.Builder(this)
+                .setTitle("Selecciona un método")
+                .setItems(metodos) { _, which ->
+                    etMetodo.setText(metodos[which])
+                }
+                .show()
+        }
+
+        // Fecha con DatePicker en formato dd/MM/yyyy
+        etFecha?.isFocusable = false
+        etFecha?.isClickable = true
+        val calendar = Calendar.getInstance()
         val sdf = SimpleDateFormat("dd/MM/yyyy", localeEs)
         etFecha?.setText(sdf.format(calendar.time))
 
@@ -268,7 +312,7 @@ class MainActivity : Activity() {
             val day = calendar.get(Calendar.DAY_OF_MONTH)
 
             val dpd = DatePickerDialog(this, { _, selectedYear, selectedMonth, selectedDay ->
-                val calendarSelected = Calendar.getInstance(localeEs)
+                val calendarSelected = Calendar.getInstance()
                 calendarSelected.set(selectedYear, selectedMonth, selectedDay)
                 etFecha.setText(sdf.format(calendarSelected.time))
             }, year, month, day)
@@ -276,12 +320,22 @@ class MainActivity : Activity() {
             dpd.show()
         }
 
-        // Botón Guardar Ingreso
+        // Botón Limpiar
+        btnLimpiar?.setOnClickListener {
+            etMonto?.setText("")
+            etCategoria?.setText("")
+            etMetodo?.setText("")
+            etDescripcion?.setText("")
+            etFecha?.setText(sdf.format(calendar.time))
+            Toast.makeText(this, "Campos limpiados", Toast.LENGTH_SHORT).show()
+        }
+
+        // Botón Guardar
         btnGuardar?.setOnClickListener {
             val montoStr = etMonto?.text?.toString() ?: ""
-            val categoriaSel = spCategoria?.selectedItem?.toString() ?: ""
+            val categoriaSel = etCategoria?.text?.toString() ?: ""
             val fechaSel = etFecha?.text?.toString() ?: ""
-            val metodoSel = spMetodo?.selectedItem?.toString() ?: ""
+            val metodoSel = etMetodo?.text?.toString() ?: ""
             val descripcionStr = etDescripcion?.text?.toString() ?: ""
 
             val mensajeError = controladorIngreso.registrarIngreso(

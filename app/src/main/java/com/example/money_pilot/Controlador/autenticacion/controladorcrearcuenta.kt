@@ -1,4 +1,4 @@
-package com.example.money_pilot.Controlador.autenticacion
+package com.example.money_pilot.controlador.autenticacion
 
 import com.example.money_pilot.modelo.Modelousuario
 
@@ -14,6 +14,7 @@ class controladorcrearcuenta {
     }
 
     private val patronCorreo = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
+    private val patronNombre = Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")
 
     fun registrarUsuario(
         nombre: String,
@@ -25,6 +26,10 @@ class controladorcrearcuenta {
     ): String? {
         if (nombre.isBlank() || correo.isBlank() || pass.isBlank() || confirmPass.isBlank()) {
             return "Por favor llena todos los campos obligatorios."
+        }
+
+        if (!patronNombre.matches(nombre.trim())) {
+            return "El nombre completo solo debe contener letras y espacios."
         }
 
         val correoLimpio = correo.lowercase().trim()
