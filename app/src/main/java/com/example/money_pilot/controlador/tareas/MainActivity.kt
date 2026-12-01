@@ -1,6 +1,7 @@
 package com.example.money_pilot.controlador.tareas
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
@@ -16,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ImageView
 import com.example.money_pilot.R
 import com.example.money_pilot.bd.DatabaseHelper
 import com.example.money_pilot.modelo.AppDatosCompartidos
@@ -351,31 +353,65 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun configurarSelectorIngreso(campo: EditText, accion: () -> Unit) {
+        campo.isFocusable = false
+        campo.isFocusableInTouchMode = false
+        campo.isCursorVisible = false
+        campo.isLongClickable = false
+        campo.setOnClickListener { accion() }
+    }
+
+    private fun mostrarListaIngreso(titulo: String, opciones: List<String>, destino: EditText) {
+        AlertDialog.Builder(this)
+            .setTitle(titulo)
+            .setItems(opciones.toTypedArray()) { _, indice ->
+                destino.setText(opciones[indice])
+            }
+            .show()
+    }
+
     // 5. PANTALLA: REGISTRAR INGRESO
     private fun cargarVistaRegistrarIngreso() {
         setContentView(R.layout.ingreso)
 
-        val btnVolver = findViewById<ImageButton>(R.id.btnVolverIngreso)
+        val btnVolver = findViewById<ImageView>(R.id.btnVolverIngreso)
+        val btnPerfil = findViewById<ImageView>(R.id.btnPerfilIngreso)
+        val btnCategorias = findViewById<ImageView>(R.id.btnCategoriasIngreso)
+        val btnAnalisis = findViewById<ImageView>(R.id.btnAnalisisIngreso)
+        val btnMetas = findViewById<ImageView>(R.id.btnMetasIngreso)
         val etMonto = findViewById<EditText>(R.id.etMontoIngreso)
-        val spCategoria = findViewById<Spinner>(R.id.spCategoriaIngreso)
+        val etCategoria = findViewById<EditText>(R.id.etCategoriaIngreso)
         val etFecha = findViewById<EditText>(R.id.etFechaIngreso)
-        val spMetodo = findViewById<Spinner>(R.id.spMetodoIngreso)
+        val etMetodo = findViewById<EditText>(R.id.etMetodoIngreso)
         val etDescripcion = findViewById<EditText>(R.id.etDescripcionIngreso)
+        val btnLimpiar = findViewById<Button>(R.id.btnLimpiarIngreso)
         val btnGuardar = findViewById<Button>(R.id.btnGuardarIngreso)
 
         btnVolver?.setOnClickListener {
             cargarVistaDashboard(nombreUsuarioActual)
         }
 
-        val categorias = arrayOf("Selecciona una categoría", "Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
-        val adapterCat = ArrayAdapter(this, android.R.layout.simple_spinner_item, categorias)
-        adapterCat.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spCategoria?.adapter = adapterCat
+        btnPerfil?.setOnClickListener {
+            startActivity(Intent(this, PerfilActivity::class.java))
+        }
 
-        val metodos = arrayOf("Selecciona un método", "Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
-        val adapterMet = ArrayAdapter(this, android.R.layout.simple_spinner_item, metodos)
-        adapterMet.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spMetodo?.adapter = adapterMet
+        btnCategorias?.setOnClickListener {
+            startActivity(Intent(this, CategoriasActivity::class.java))
+        }
+
+        btnAnalisis?.setOnClickListener {
+            startActivity(Intent(this, AnalisisActivity::class.java))
+        }
+
+        btnMetas?.setOnClickListener {
+            startActivity(Intent(this, MetasActivity::class.java))
+        }
+
+        val categorias = listOf("Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
+        val metodos = listOf("Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
+
+        configurarSelectorIngreso(etCategoria) { mostrarListaIngreso("Categoría", categorias, etCategoria) }
+        configurarSelectorIngreso(etMetodo) { mostrarListaIngreso("Método", metodos, etMetodo) }
 
         val calendar = Calendar.getInstance(localeEs)
         val sdf = SimpleDateFormat("dd/MM/yyyy", localeEs)
@@ -395,11 +431,19 @@ class MainActivity : Activity() {
             dpd.show()
         }
 
+        btnLimpiar?.setOnClickListener {
+            etMonto?.text?.clear()
+            etCategoria?.text?.clear()
+            etMetodo?.text?.clear()
+            etDescripcion?.text?.clear()
+            etFecha?.setText(sdf.format(Calendar.getInstance(localeEs).time))
+        }
+
         btnGuardar?.setOnClickListener {
             val montoStr = etMonto?.text?.toString()?.trim()?.replace(',', '.') ?: ""
-            val categoriaSel = spCategoria?.selectedItem?.toString() ?: ""
+            val categoriaSel = etCategoria?.text?.toString()?.trim() ?: ""
             val fechaSel = etFecha?.text?.toString()?.trim() ?: ""
-            val metodoSel = spMetodo?.selectedItem?.toString() ?: ""
+            val metodoSel = etMetodo?.text?.toString()?.trim() ?: ""
             val descripcionStr = etDescripcion?.text?.toString()?.trim() ?: ""
 
             val monto = montoStr.toDoubleOrNull()
@@ -407,8 +451,8 @@ class MainActivity : Activity() {
             val mensajeError = when {
                 correoUsuarioActual.isBlank() -> "No hay una sesión activa"
                 monto == null || monto.isNaN() || monto.isInfinite() || monto <= 0.0 -> "Ingresa un monto válido mayor a 0"
-                categoriaSel == categorias[0] -> "Selecciona una categoría"
-                metodoSel == metodos[0] -> "Selecciona un método"
+                categoriaSel.isBlank() -> "Selecciona una categoría"
+                metodoSel.isBlank() -> "Selecciona un método"
                 fechaSel.isBlank() -> "La fecha es obligatoria"
                 else -> null
             }
