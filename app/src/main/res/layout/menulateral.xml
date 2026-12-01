@@ -54,7 +54,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🏠  Inicio"
+            android:text="Inicio"
             android:textColor="#FFFFFF"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -82,7 +82,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:text="📥  Ingresos"
+        android:text="Ingresos"
         android:textColor="#666666"
         android:textSize="15sp" />
 
@@ -108,7 +108,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:text="🎯  Metas"
+        android:text="Metas"
         android:textColor="#666666"
         android:textSize="15sp" />
 
@@ -121,7 +121,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:text="📊  Análisis"
+        android:text="Análisis"
         android:textColor="#666666"
         android:textSize="15sp" />
 
@@ -134,7 +134,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:text="👤  Cuenta"
+        android:text="Cuenta"
         android:textColor="#666666"
         android:textSize="15sp" />
 
@@ -158,7 +158,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="➡️️ Cerrar sesión"
+            android:text="Cerrar sesión"
             android:textColor="#8B263E"
             android:textSize="15sp"
             android:textStyle="bold" />
