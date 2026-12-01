@@ -17,7 +17,6 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import com.example.money_pilot.R
-import com.example.money_pilot.controlador.AnalisisControlador
 import com.example.money_pilot.controlador.autenticacion.ControladorIngreso
 import com.example.money_pilot.controlador.autenticacion.ControladorLogin
 import com.example.money_pilot.controlador.autenticacion.controladorcrearcuenta
@@ -34,7 +33,6 @@ class MainActivity : Activity() {
 
     private var correoUsuarioActual: String = ""
     private var nombreUsuarioActual: String = "Usuario"
-    private var esVistaDashboard: Boolean = false
 
     private val localeEs = Locale.forLanguageTag("es-ES")
 
@@ -49,16 +47,8 @@ class MainActivity : Activity() {
         cargarVistaLogin()
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (esVistaDashboard && correoUsuarioActual.isNotBlank()) {
-            cargarVistaDashboard(nombreUsuarioActual)
-        }
-    }
-
     // 1. PANTALLA: LOGIN
     private fun cargarVistaLogin() {
-        esVistaDashboard = false
         setContentView(R.layout.login)
 
         val etUsuario = findViewById<EditText>(R.id.etUsuario)
@@ -91,7 +81,6 @@ class MainActivity : Activity() {
 
     // 2. PANTALLA: CREAR CUENTA
     private fun cargarVistaCrearCuenta() {
-        esVistaDashboard = false
         setContentView(R.layout.crearcuenta)
 
         val etNombre = findViewById<EditText>(R.id.etNombreCompleto)
@@ -128,7 +117,6 @@ class MainActivity : Activity() {
 
     // 3. PANTALLA: DASHBOARD
     private fun cargarVistaDashboard(nombreUsuario: String) {
-        esVistaDashboard = true
         setContentView(R.layout.dashboard)
 
         val btnMenuLateral = findViewById<ImageButton>(R.id.btnMenuLateral)
@@ -140,17 +128,12 @@ class MainActivity : Activity() {
         val cardSaldo = findViewById<LinearLayout>(R.id.cardSaldo)
         val cardIngresos = findViewById<LinearLayout>(R.id.cardIngresos)
 
-        val tvMontoGastos = findViewById<TextView>(R.id.tvMontoGastos)
         val tvMontoIngresos = findViewById<TextView>(R.id.tvMontoIngresos)
         val tvMontoSaldo = findViewById<TextView>(R.id.tvMontoSaldo)
 
         val totalIngresos = ControladorIngreso.obtenerTotalIngresos(correoUsuarioActual)
-        val totalGastos = AnalisisControlador.instancia.obtenerTotalGeneralGastos()
-        val saldoDisponible = totalIngresos - totalGastos
-
         tvMontoIngresos?.text = String.format(localeEs, "$%.2f", totalIngresos)
-        tvMontoGastos?.text = String.format(localeEs, "$%.2f", totalGastos)
-        tvMontoSaldo?.text = String.format(localeEs, "$%.2f", saldoDisponible)
+        tvMontoSaldo?.text = String.format(localeEs, "$%.2f", totalIngresos)
 
         // Abrir Menú Lateral
         btnMenuLateral?.setOnClickListener {
@@ -187,7 +170,7 @@ class MainActivity : Activity() {
         }
 
         cardSaldo?.setOnClickListener {
-            Toast.makeText(this, "Saldo Disponible de $nombreUsuario: $" + String.format(localeEs, "%.2f", saldoDisponible), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Saldo Disponible de $nombreUsuario: $" + String.format(localeEs, "%.2f", totalIngresos), Toast.LENGTH_SHORT).show()
         }
 
         cardIngresos?.setOnClickListener {
@@ -197,7 +180,6 @@ class MainActivity : Activity() {
 
     // 4. PANTALLA: MENÚ LATERAL
     private fun cargarVistaMenuLateral() {
-        esVistaDashboard = false
         setContentView(R.layout.menulateral)
 
         val btnCerrarMenu = findViewById<ImageButton>(R.id.btnCerrarMenu)
@@ -253,7 +235,6 @@ class MainActivity : Activity() {
 
     // 5. PANTALLA: REGISTRAR INGRESO
     private fun cargarVistaRegistrarIngreso() {
-        esVistaDashboard = false
         setContentView(R.layout.ingreso)
 
         val btnVolver = findViewById<View>(R.id.btnVolverIngreso)
