@@ -11,6 +11,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.example.money_pilot.R
+import com.example.money_pilot.bd.DatabaseHelper
 import com.example.money_pilot.controlador.CampoContrasena
 import com.example.money_pilot.controlador.CampoPerfil
 import com.example.money_pilot.controlador.PerfilControlador
@@ -20,11 +21,13 @@ class PerfilActivity : ComponentActivity() {
 
     private lateinit var tvNombre: TextView
     private lateinit var tvCorreo: TextView
+    private lateinit var dbHelper: DatabaseHelper
 
     private val controlador = PerfilControlador()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dbHelper = DatabaseHelper(this)
         AppDatosCompartidos.iniciar(this)
         setContentView(R.layout.activity_perfil)
 
@@ -37,7 +40,26 @@ class PerfilActivity : ComponentActivity() {
         findViewById<View>(R.id.cardPassword).setOnClickListener { mostrarDialogoContrasena() }
         findViewById<View>(R.id.cardLogout).setOnClickListener { confirmarCierreSesion() }
 
+        if (!sincronizarSesion()) {
+            irALogin()
+            return
+        }
+
         mostrarUsuario()
+    }
+
+    private fun sincronizarSesion(): Boolean {
+        val activo = dbHelper.obtenerUsuarioConSesionActiva() ?: return false
+        AppDatosCompartidos.actualizarPerfil(activo.nombre, activo.correo)
+        AppDatosCompartidos.actualizarContrasena(activo.contrasenaHash)
+        return true
+    }
+
+    private fun irALogin() {
+        val intent = Intent(this, MainActivity::class.java)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(intent)
+        finish()
     }
 
     private fun mostrarUsuario() {
@@ -70,6 +92,8 @@ class PerfilActivity : ComponentActivity() {
 
     private fun mostrarDialogoPerfil() {
         val usuario = controlador.obtenerUsuario()
+        val correoAnterior = usuario.correo.lowercase().trim()
+
         val contenedor = LinearLayout(this)
         contenedor.orientation = LinearLayout.VERTICAL
         contenedor.setPadding(dp(24), dp(16), dp(24), 0)
@@ -98,12 +122,18 @@ class PerfilActivity : ComponentActivity() {
 
         dialogo.setOnShowListener {
             dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val resultado = controlador.guardarPerfil(
-                    etNombre.text.toString(),
-                    etCorreo.text.toString()
-                )
+                val nuevoNombre = etNombre.text.toString().trim()
+                val nuevoCorreo = etCorreo.text.toString().lowercase().trim()
+
+                if (nuevoCorreo != correoAnterior && dbHelper.obtenerUsuarioPorCorreo(nuevoCorreo) != null) {
+                    etCorreo.error = "Ese correo ya está registrado"
+                    return@setOnClickListener
+                }
+
+                val resultado = controlador.guardarPerfil(nuevoNombre, nuevoCorreo)
 
                 if (resultado.exito) {
+                    dbHelper.actualizarPerfilUsuario(correoAnterior, nuevoNombre, nuevoCorreo)
                     Toast.makeText(this, "Perfil actualizado", Toast.LENGTH_SHORT).show()
                     dialogo.dismiss()
                     mostrarUsuario()
@@ -150,6 +180,8 @@ class PerfilActivity : ComponentActivity() {
                 )
 
                 if (resultado.exito) {
+                    val usuario = controlador.obtenerUsuario()
+                    dbHelper.actualizarContrasenaHash(usuario.correo, usuario.contrasenaHash)
                     Toast.makeText(this, "Contraseña guardada", Toast.LENGTH_SHORT).show()
                     dialogo.dismiss()
                 } else {
@@ -172,12 +204,13 @@ class PerfilActivity : ComponentActivity() {
             .setTitle("Cerrar sesión")
             .setMessage("¿Seguro que quieres cerrar sesión?")
             .setPositiveButton("Cerrar sesión") { _, _ ->
+                val correoActual = controlador.obtenerUsuario().correo.lowercase().trim()
+                if (correoActual.isNotBlank()) {
+                    dbHelper.actualizarSesion(correoActual, false)
+                }
                 controlador.cerrarSesion()
                 Toast.makeText(this, "Sesión cerrada", Toast.LENGTH_SHORT).show()
-                val intent = Intent(this, MainActivity::class.java)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                startActivity(intent)
-                finish()
+                irALogin()
             }
             .setNegativeButton("Cancelar", null)
             .show()

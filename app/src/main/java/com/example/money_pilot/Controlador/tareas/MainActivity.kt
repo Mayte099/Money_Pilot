@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
+import android.util.Patterns
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -15,20 +16,19 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import com.example.money_pilot.Controlador.autenticacion.ControladorIngreso
-import com.example.money_pilot.Controlador.autenticacion.ControladorLogin
-import com.example.money_pilot.Controlador.autenticacion.controladorcrearcuenta
 import com.example.money_pilot.R
+import com.example.money_pilot.bd.DatabaseHelper
 import com.example.money_pilot.modelo.AppDatosCompartidos
+import com.example.money_pilot.modelo.entity.Ingreso
+import com.example.money_pilot.modelo.entity.Usuario
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private val controladorLogin = ControladorLogin()
-    private val controladorCrearCuenta = controladorcrearcuenta()
-    private val controladorIngreso = ControladorIngreso()
+    private lateinit var dbHelper: DatabaseHelper
 
     private var correoUsuarioActual: String = ""
     private var nombreUsuarioActual: String = "Usuario"
@@ -42,12 +42,66 @@ class MainActivity : Activity() {
         config.setLocale(localeEs)
         createConfigurationContext(config)
 
+        dbHelper = DatabaseHelper(this)
         AppDatosCompartidos.iniciar(this)
 
-        cargarVistaLogin()
+        val usuarioActivo = dbHelper.obtenerUsuarioConSesionActiva()
+        if (usuarioActivo != null && establecerSesion(usuarioActivo.correo)) {
+            cargarVistaDashboard(nombreUsuarioActual)
+        } else {
+            cargarVistaLogin()
+        }
     }
 
-    // 1. PANTALLA: LOGIN
+    override fun onResume() {
+        super.onResume()
+        if (correoUsuarioActual.isBlank()) return
+
+        val usuarioActivo = dbHelper.obtenerUsuarioConSesionActiva()
+        if (usuarioActivo == null) {
+            correoUsuarioActual = ""
+            nombreUsuarioActual = "Usuario"
+            cargarVistaLogin()
+            return
+        }
+
+        correoUsuarioActual = usuarioActivo.correo.lowercase().trim()
+        nombreUsuarioActual = usuarioActivo.nombre.ifBlank {
+            correoUsuarioActual.substringBefore("@")
+        }
+    }
+
+    private fun generarHash(texto: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun contrasenaValida(usuario: Usuario, ingresada: String): Boolean {
+        if (usuario.contrasenaHash.isNotEmpty()) {
+            return usuario.contrasenaHash == generarHash(ingresada)
+        }
+        return usuario.contrasena.isNotEmpty() && usuario.contrasena == ingresada
+    }
+
+    private fun establecerSesion(correo: String): Boolean {
+        var usuario = dbHelper.obtenerUsuarioPorCorreo(correo) ?: return false
+
+        if (usuario.contrasenaHash.isEmpty() && usuario.contrasena.isNotEmpty()) {
+            dbHelper.actualizarContrasenaHash(usuario.correo, generarHash(usuario.contrasena))
+            usuario = dbHelper.obtenerUsuarioPorCorreo(correo) ?: return false
+        }
+
+        correoUsuarioActual = usuario.correo.lowercase().trim()
+        nombreUsuarioActual = usuario.nombre.ifBlank {
+            correoUsuarioActual.substringBefore("@")
+        }
+
+        AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
+        AppDatosCompartidos.actualizarContrasena(usuario.contrasenaHash)
+        return true
+    }
+
+    // 1. PANTALLA: LOGIN (valida correo y contraseña directo en SQLite)
     private fun cargarVistaLogin() {
         setContentView(R.layout.login)
 
@@ -57,21 +111,36 @@ class MainActivity : Activity() {
         val tvCrearCuenta = findViewById<TextView>(R.id.tvCrearCuenta)
 
         btnIniciarSesion?.setOnClickListener {
-            val usuario = etUsuario?.text?.toString() ?: ""
-            val contrasena = etContrasena?.text?.toString() ?: ""
+            val correoIngresado = etUsuario?.text?.toString()?.lowercase()?.trim() ?: ""
+            val contrasenaIngresada = etContrasena?.text?.toString() ?: ""
 
-            val mensajeError = controladorLogin.validarCampos(usuario, contrasena)
-
-            if (mensajeError == null) {
-                correoUsuarioActual = usuario.lowercase().trim()
-                val usuarioObj = controladorcrearcuenta.obtenerUsuario(correoUsuarioActual)
-                nombreUsuarioActual = usuarioObj?.nombre ?: if (correoUsuarioActual.contains("@")) correoUsuarioActual.substringBefore("@") else correoUsuarioActual
-
-                Toast.makeText(this, "¡Bienvenido, $nombreUsuarioActual!", Toast.LENGTH_SHORT).show()
-                cargarVistaDashboard(nombreUsuarioActual)
-            } else {
-                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
+            if (correoIngresado.isBlank() || contrasenaIngresada.isBlank()) {
+                Toast.makeText(this, "Ingresa tu correo y contraseña", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
             }
+
+            val usuarioBd = dbHelper.obtenerUsuarioPorCorreo(correoIngresado)
+
+            if (usuarioBd == null) {
+                Toast.makeText(
+                    this,
+                    "Ese correo no está registrado en la base de datos",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
+            }
+
+            if (!contrasenaValida(usuarioBd, contrasenaIngresada)) {
+                Toast.makeText(this, "Contraseña incorrecta", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            dbHelper.cerrarTodasLasSesiones()
+            dbHelper.actualizarSesion(usuarioBd.correo, true)
+            establecerSesion(usuarioBd.correo)
+
+            Toast.makeText(this, "¡Bienvenido, $nombreUsuarioActual!", Toast.LENGTH_SHORT).show()
+            cargarVistaDashboard(nombreUsuarioActual)
         }
 
         tvCrearCuenta?.setOnClickListener {
@@ -79,7 +148,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // 2. PANTALLA: CREAR CUENTA
+    // 2. PANTALLA: CREAR CUENTA (guarda el correo y datos del usuario en SQLite)
     private fun cargarVistaCrearCuenta() {
         setContentView(R.layout.crearcuenta)
 
@@ -92,26 +161,74 @@ class MainActivity : Activity() {
         val btnCrearMiCuenta = findViewById<Button>(R.id.btnCrearMiCuenta)
 
         btnCrearMiCuenta?.setOnClickListener {
-            val nombre = etNombre?.text?.toString() ?: ""
-            val correo = etCorreo?.text?.toString() ?: ""
+            val nombre = etNombre?.text?.toString()?.trim() ?: ""
+            val correo = etCorreo?.text?.toString()?.lowercase()?.trim() ?: ""
             val pass = etPassword?.text?.toString() ?: ""
             val confirmPass = etConfirmPassword?.text?.toString() ?: ""
             val trabaja = cbTrabaja?.isChecked == true
-            val ingreso = etIngresoInicial?.text?.toString() ?: "0"
+            val ingreso = etIngresoInicial?.text?.toString()?.trim()?.replace(',', '.') ?: "0"
 
-            val mensajeError = controladorCrearCuenta.registrarUsuario(
-                nombre, correo, pass, confirmPass, trabaja, ingreso
+            if (nombre.isBlank() || correo.isBlank() || pass.isBlank()) {
+                Toast.makeText(this, "Completa nombre, correo y contraseña", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            if (!Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
+                Toast.makeText(this, "Escribe un correo electrónico válido", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            if (pass.length < 8) {
+                Toast.makeText(
+                    this,
+                    "La contraseña debe tener al menos 8 caracteres",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
+            }
+
+            if (pass != confirmPass) {
+                Toast.makeText(this, "Las contraseñas no coinciden", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            val ingresoInicial = if (ingreso.isBlank()) 0.0 else ingreso.toDoubleOrNull()
+            if (ingresoInicial == null || ingresoInicial.isNaN() || ingresoInicial.isInfinite() || ingresoInicial < 0.0) {
+                Toast.makeText(this, "El ingreso inicial no es válido", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            if (dbHelper.obtenerUsuarioPorCorreo(correo) != null) {
+                Toast.makeText(this, "Ese correo ya está registrado", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            dbHelper.cerrarTodasLasSesiones()
+
+            val usuarioEntidad = Usuario(
+                nombre = nombre,
+                correo = correo,
+                contrasena = "",
+                contrasenaHash = generarHash(pass),
+                trabaja = trabaja,
+                ingresoInicial = ingresoInicial,
+                sesionActiva = true
             )
 
-            if (mensajeError == null) {
-                correoUsuarioActual = correo.lowercase().trim()
-                nombreUsuarioActual = nombre.trim()
-
-                Toast.makeText(this, "Cuenta creada exitosamente", Toast.LENGTH_SHORT).show()
-                cargarVistaDashboard(nombreUsuarioActual)
-            } else {
-                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
+            val resultadoBd = dbHelper.insertarUsuario(usuarioEntidad)
+            if (resultadoBd == -1L) {
+                Toast.makeText(
+                    this,
+                    "No se pudo guardar el correo en la base de datos",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
             }
+
+            establecerSesion(correo)
+
+            Toast.makeText(this, "Cuenta creada y guardada en la base de datos", Toast.LENGTH_SHORT).show()
+            cargarVistaDashboard(nombreUsuarioActual)
         }
     }
 
@@ -131,16 +248,15 @@ class MainActivity : Activity() {
         val tvMontoIngresos = findViewById<TextView>(R.id.tvMontoIngresos)
         val tvMontoSaldo = findViewById<TextView>(R.id.tvMontoSaldo)
 
-        val totalIngresos = ControladorIngreso.obtenerTotalIngresos(correoUsuarioActual)
+        val ingresoInicial = dbHelper.obtenerUsuarioPorCorreo(correoUsuarioActual)?.ingresoInicial ?: 0.0
+        val totalIngresos = ingresoInicial + dbHelper.obtenerTotalIngresos(correoUsuarioActual)
         tvMontoIngresos?.text = String.format(localeEs, "$%.2f", totalIngresos)
         tvMontoSaldo?.text = String.format(localeEs, "$%.2f", totalIngresos)
 
-        // Abrir Menú Lateral
         btnMenuLateral?.setOnClickListener {
             cargarVistaMenuLateral()
         }
 
-        // Configurar Spinner de Meses
         val meses = arrayOf(
             "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
             "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -148,7 +264,7 @@ class MainActivity : Activity() {
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, meses)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spMeses?.adapter = adapter
-        spMeses?.setSelection(5) // Junio por defecto
+        spMeses?.setSelection(5)
 
         spMeses?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -160,13 +276,16 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
-        // Acciones en Tarjetas
         cardGastos?.setOnClickListener {
             startActivity(Intent(this, GastoActivity::class.java))
         }
 
         cardSaldo?.setOnClickListener {
-            Toast.makeText(this, "Saldo Disponible de $nombreUsuario: $" + String.format(localeEs, "%.2f", totalIngresos), Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Saldo Disponible de $nombreUsuario: $" + String.format(localeEs, "%.2f", totalIngresos),
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         cardIngresos?.setOnClickListener {
@@ -217,11 +336,14 @@ class MainActivity : Activity() {
         }
 
         optionCuenta?.setOnClickListener {
-            AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
             startActivity(Intent(this, PerfilActivity::class.java))
         }
 
         optionCerrarSesion?.setOnClickListener {
+            if (correoUsuarioActual.isNotBlank()) {
+                dbHelper.actualizarSesion(correoUsuarioActual, false)
+            }
+            AppDatosCompartidos.cerrarSesion()
             correoUsuarioActual = ""
             nombreUsuarioActual = "Usuario"
             Toast.makeText(this, "Sesión cerrada", Toast.LENGTH_SHORT).show()
@@ -245,19 +367,16 @@ class MainActivity : Activity() {
             cargarVistaDashboard(nombreUsuarioActual)
         }
 
-        // Categorías
         val categorias = arrayOf("Selecciona una categoría", "Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
         val adapterCat = ArrayAdapter(this, android.R.layout.simple_spinner_item, categorias)
         adapterCat.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spCategoria?.adapter = adapterCat
 
-        // Métodos de pago
         val metodos = arrayOf("Selecciona un método", "Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
         val adapterMet = ArrayAdapter(this, android.R.layout.simple_spinner_item, metodos)
         adapterMet.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spMetodo?.adapter = adapterMet
 
-        // Fecha por defecto hoy y DatePicker configurado en español (es_ES)
         val calendar = Calendar.getInstance(localeEs)
         val sdf = SimpleDateFormat("dd/MM/yyyy", localeEs)
         etFecha?.setText(sdf.format(calendar.time))
@@ -276,24 +395,48 @@ class MainActivity : Activity() {
             dpd.show()
         }
 
-        // Botón Guardar Ingreso
         btnGuardar?.setOnClickListener {
-            val montoStr = etMonto?.text?.toString() ?: ""
+            val montoStr = etMonto?.text?.toString()?.trim()?.replace(',', '.') ?: ""
             val categoriaSel = spCategoria?.selectedItem?.toString() ?: ""
-            val fechaSel = etFecha?.text?.toString() ?: ""
+            val fechaSel = etFecha?.text?.toString()?.trim() ?: ""
             val metodoSel = spMetodo?.selectedItem?.toString() ?: ""
-            val descripcionStr = etDescripcion?.text?.toString() ?: ""
+            val descripcionStr = etDescripcion?.text?.toString()?.trim() ?: ""
 
-            val mensajeError = controladorIngreso.registrarIngreso(
-                correoUsuarioActual, montoStr, categoriaSel, fechaSel, metodoSel, descripcionStr
+            val monto = montoStr.toDoubleOrNull()
+
+            val mensajeError = when {
+                correoUsuarioActual.isBlank() -> "No hay una sesión activa"
+                monto == null || monto.isNaN() || monto.isInfinite() || monto <= 0.0 -> "Ingresa un monto válido mayor a 0"
+                categoriaSel == categorias[0] -> "Selecciona una categoría"
+                metodoSel == metodos[0] -> "Selecciona un método"
+                fechaSel.isBlank() -> "La fecha es obligatoria"
+                else -> null
+            }
+
+            if (mensajeError != null || monto == null) {
+                Toast.makeText(this, mensajeError ?: "Datos inválidos", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            val resultado = dbHelper.insertarIngreso(
+                Ingreso(
+                    id = "",
+                    correoUsuario = correoUsuarioActual,
+                    monto = monto,
+                    categoria = categoriaSel,
+                    fecha = fechaSel,
+                    metodo = metodoSel,
+                    descripcion = descripcionStr
+                )
             )
 
-            if (mensajeError == null) {
-                Toast.makeText(this, "¡Ingreso registrado exitosamente!", Toast.LENGTH_SHORT).show()
-                cargarVistaDashboard(nombreUsuarioActual)
-            } else {
-                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
+            if (resultado == -1L) {
+                Toast.makeText(this, "No se pudo guardar el ingreso", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
             }
+
+            Toast.makeText(this, "¡Ingreso registrado exitosamente!", Toast.LENGTH_SHORT).show()
+            cargarVistaDashboard(nombreUsuarioActual)
         }
     }
 }
