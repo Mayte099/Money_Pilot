@@ -24,6 +24,10 @@ class AnalisisControlador {
         recalcular()
     }
 
+    fun obtenerTotalGeneralGastos(): Double {
+        return gastos.sumOf { it.monto }
+    }
+
     fun seleccionarMes(anio: Int, mes: Int) {
         anioSeleccionado = anio
         mesSeleccionado = mes
