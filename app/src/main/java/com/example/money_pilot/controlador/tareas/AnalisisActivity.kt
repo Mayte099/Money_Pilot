@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.example.money_pilot.R
 import com.example.money_pilot.controlador.AnalisisControlador
+import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.github.mikephil.charting.charts.PieChart
 import com.github.mikephil.charting.data.PieData
 import com.github.mikephil.charting.data.PieDataSet
@@ -45,6 +46,7 @@ class AnalisisActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppDatosCompartidos.iniciar(this)
         setContentView(R.layout.activity_analisis)
 
         chartDona = findViewById(R.id.chartDona)
