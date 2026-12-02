@@ -117,7 +117,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="----"
+                    android:text="$0.00"
                     android:textColor="#333333"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -150,7 +150,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="••••"
+                    android:text="$0.00"
                     android:textColor="#FFFFFF"
                     android:textSize="22sp"
                     android:textStyle="bold" />
@@ -160,7 +160,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="disponible"
+                    android:text="disponible hoy"
                     android:textColor="#E0E0E0"
                     android:textSize="9sp" />
             </LinearLayout>
@@ -193,7 +193,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="----"
+                    android:text="$0.00"
                     android:textColor="#333333"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -229,54 +229,28 @@
                 android:layout_width="140dp"
                 android:layout_height="140dp">
 
-                <View
-                    android:layout_width="130dp"
-                    android:layout_height="130dp"
-                    android:layout_centerInParent="true"
-                    android:background="@drawable/bg_chart_donut" />
+                <com.github.mikephil.charting.charts.PieChart
+                    android:id="@+id/chartDashboard"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
 
                 <TextView
+                    android:id="@+id/tvCentroDona"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:text="Oculto"
+                    android:text="$0.00"
                     android:textColor="#666666"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </RelativeLayout>
 
             <LinearLayout
+                android:id="@+id/llLeyendaDashboard"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="24dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="●  Hogar"
-                    android:textColor="#8B263E"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="●  Comida"
-                    android:textColor="#E57373"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="●  Otros"
-                    android:textColor="#FFB74D"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:orientation="vertical" />
         </LinearLayout>
 
     </LinearLayout>

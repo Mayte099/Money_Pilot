@@ -3,6 +3,8 @@ package com.example.money_pilot.modelo
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.money_pilot.R
+import com.example.money_pilot.bd.DatabaseHelper
+import com.example.money_pilot.modelo.entity.Categoria
 
 object AppDatosCompartidos {
 
@@ -11,20 +13,18 @@ object AppDatosCompartidos {
     private const val PREFS = "moneypilot_usuario"
 
     private var prefs: SharedPreferences? = null
+    private var baseDatos: DatabaseHelper? = null
 
-    private val categorias = mutableListOf(
-        CategoriaModelo("Comida", R.drawable.ic_cp_comida),
-        CategoriaModelo("Hogar", R.drawable.ic_cp_hogar),
-        CategoriaModelo("Transporte", R.drawable.ic_cp_transporte),
-        CategoriaModelo("Salud", R.drawable.ic_cp_salud),
-        CategoriaModelo("Ocio", R.drawable.ic_cp_ocio),
-        CategoriaModelo("Eventos", R.drawable.ic_cp_ticket)
-    )
+    val db: DatabaseHelper
+        get() = baseDatos ?: throw IllegalStateException("Llama a AppDatosCompartidos.iniciar(context) primero")
 
     var usuario = UsuarioModelo()
         private set
 
     fun iniciar(context: Context) {
+        if (baseDatos == null) {
+            baseDatos = DatabaseHelper(context.applicationContext)
+        }
         if (prefs != null) return
         val almacen = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = almacen
@@ -45,12 +45,13 @@ object AppDatosCompartidos {
             ?.apply()
     }
 
-    fun obtenerCategorias(): List<CategoriaModelo> = categorias.toList()
+    fun obtenerCategorias(): List<CategoriaModelo> =
+        db.obtenerCategorias().map { CategoriaModelo(it.nombre, it.iconoRes) }
 
-    fun nombresCategorias(): List<String> = categorias.map { it.nombre }
+    fun nombresCategorias(): List<String> = obtenerCategorias().map { it.nombre }
 
     fun agregarCategoria(nombre: String) {
-        categorias.add(CategoriaModelo(nombre, ICONO_PREDETERMINADO))
+        db.insertarCategoria(Categoria(nombre, ICONO_PREDETERMINADO))
     }
 
     fun actualizarPerfil(nombre: String, correo: String) {

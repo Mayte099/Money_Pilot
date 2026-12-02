@@ -2,6 +2,7 @@ package com.example.money_pilot.controlador
 
 import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.modelo.GastoModelo
+import com.example.money_pilot.modelo.entity.Gasto
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,11 +107,17 @@ class GastoControlador {
             return false // Retorna falso si faltan datos
         }
 
-        // 2. Aquí irá la conexión a tu base de datos (Room o SQLite)
-        // Por ahora simularemos que se guardó correctamente imprimiéndolo en consola
-        println("Gasto guardado exitosamente: $gasto")
-        AnalisisControlador.instancia.agregarGasto(gasto)
+        val idInsertado = AppDatosCompartidos.db.insertarGasto(
+            Gasto(
+                id = 0,
+                monto = gasto.monto,
+                fecha = gasto.fecha,
+                categoria = gasto.categoria,
+                metodo = gasto.metodo,
+                descripcion = gasto.descripcion
+            )
+        )
 
-        return true // Retorna verdadero si se guardó bien
+        return idInsertado != -1L // Retorna verdadero si se guardó bien
     }
 }
