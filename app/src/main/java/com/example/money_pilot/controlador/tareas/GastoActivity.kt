@@ -3,7 +3,6 @@ package com.example.money_pilot.controlador.tareas
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -29,10 +28,6 @@ class GastoActivity : Activity() {
         AppDatosCompartidos.iniciar(this)
 
         val btnBack = findViewById<ImageView>(R.id.btnBack)
-        val btnPerfil = findViewById<ImageView>(R.id.btnPerfil)
-        val btnCategorias = findViewById<ImageView>(R.id.btnCategorias)
-        val btnAnalisis = findViewById<ImageView>(R.id.btnAnalisis)
-        val btnMetas = findViewById<ImageView>(R.id.btnMetas)
 
         val etAmount = findViewById<EditText>(R.id.etAmount)
         val etDate = findViewById<EditText>(R.id.etDate)
@@ -43,12 +38,8 @@ class GastoActivity : Activity() {
         val btnClear = findViewById<Button>(R.id.btnClear)
         val btnSave = findViewById<Button>(R.id.btnSave)
 
-        // Navegación entre actividades
+        // Navegación
         btnBack?.setOnClickListener { finish() }
-        btnPerfil?.setOnClickListener { startActivity(Intent(this, PerfilActivity::class.java)) }
-        btnCategorias?.setOnClickListener { startActivity(Intent(this, CategoriasActivity::class.java)) }
-        btnAnalisis?.setOnClickListener { startActivity(Intent(this, AnalisisActivity::class.java)) }
-        btnMetas?.setOnClickListener { startActivity(Intent(this, MetasActivity::class.java)) }
 
         // Fecha por defecto hoy + DatePicker en formato dd/MM/yyyy
         val sdf = SimpleDateFormat(GastoControlador.FORMATO_FECHA, localeMx)
