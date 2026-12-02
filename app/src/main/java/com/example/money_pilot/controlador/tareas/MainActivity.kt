@@ -21,7 +21,6 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import android.widget.ImageView
 import com.example.money_pilot.R
 import com.example.money_pilot.bd.DatabaseHelper
 import com.example.money_pilot.modelo.AppDatosCompartidos
@@ -349,7 +348,7 @@ class MainActivity : Activity() {
     private fun calcularSaldo(): Double {
         val ingresoInicial = dbHelper.obtenerUsuarioPorCorreo(correoUsuarioActual)?.ingresoInicial ?: 0.0
         val totalIngresos = dbHelper.obtenerTotalIngresos(correoUsuarioActual)
-        val totalGastos = dbHelper.obtenerGastos().sumOf { it.monto }
+        val totalGastos = dbHelper.obtenerGastosPorUsuario(correoUsuarioActual).sumOf { it.monto }
         return ingresoInicial + totalIngresos - totalGastos
     }
 
@@ -367,7 +366,7 @@ class MainActivity : Activity() {
         tvSubtituloMes.text = nombreMes
         tvTituloGrafica.text = "Gastos de ${nombreMes.lowercase(localeEs)}"
 
-        val gastosMes = dbHelper.obtenerGastos().filter { dentroDelMes(it.fecha) }
+        val gastosMes = dbHelper.obtenerGastosPorUsuario(correoUsuarioActual).filter { dentroDelMes(it.fecha) }
         val ingresosMes = dbHelper.obtenerIngresosPorUsuario(correoUsuarioActual)
             .filter { dentroDelMes(it.fecha) }
 

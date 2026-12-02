@@ -12,12 +12,19 @@ class AnalisisControlador {
 
     companion object {
         val instancia = AnalisisControlador()
+
+        // Mismo formato que usa MainActivity / ingreso.xml (dd/MM/yyyy).
+        // Se define aquí para no depender de GastoControlador.FORMATO_FECHA.
+        private const val FORMATO_FECHA = "dd/MM/yyyy"
     }
+
+    private val localeFecha: Locale = Locale.forLanguageTag("es-MX")
 
     private var anioSeleccionado = Calendar.getInstance().get(Calendar.YEAR)
     private var mesSeleccionado = Calendar.getInstance().get(Calendar.MONTH)
     private var analisis = AnalisisModelo()
 
+    // Lee SIEMPRE desde SQLite (moneypilot.db) a través de AppDatosCompartidos.db
     private fun cargarGastos(): List<GastoModelo> =
         AppDatosCompartidos.db.obtenerGastos().map {
             GastoModelo(
@@ -29,8 +36,9 @@ class AnalisisControlador {
             )
         }
 
+    // FIX: antes usaba 'gastos' (no existe). Ahora usa cargarGastos().
     fun obtenerTotalGeneralGastos(): Double {
-        return gastos.sumOf { it.monto }
+        return cargarGastos().sumOf { it.monto }
     }
 
     fun seleccionarMes(anio: Int, mes: Int) {
@@ -50,8 +58,11 @@ class AnalisisControlador {
             meses.add(Pair(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH)))
             cal.add(Calendar.MONTH, -1)
         }
+        val formato = nuevoFormato()
         cargarGastos().forEach { gasto ->
-            fechaDe(gasto)?.let { meses.add(Pair(it.get(Calendar.YEAR), it.get(Calendar.MONTH))) }
+            fechaDe(gasto, formato)?.let {
+                meses.add(Pair(it.get(Calendar.YEAR), it.get(Calendar.MONTH)))
+            }
         }
         return meses.sortedByDescending { it.first * 12 + it.second }
     }
@@ -63,9 +74,10 @@ class AnalisisControlador {
 
     fun hayGastos(): Boolean = cargarGastos().isNotEmpty()
 
-    private fun fechaDe(gasto: GastoModelo): Calendar? {
-        val formato = SimpleDateFormat(GastoControlador.FORMATO_FECHA, Locale("es", "MX"))
-        formato.isLenient = false
+    private fun nuevoFormato(): SimpleDateFormat =
+        SimpleDateFormat(FORMATO_FECHA, localeFecha).apply { isLenient = false }
+
+    private fun fechaDe(gasto: GastoModelo, formato: SimpleDateFormat = nuevoFormato()): Calendar? {
         return try {
             val fecha = formato.parse(gasto.fecha.trim()) ?: return null
             Calendar.getInstance().apply { time = fecha }
@@ -75,8 +87,9 @@ class AnalisisControlador {
     }
 
     private fun recalcular() {
+        val formato = nuevoFormato()
         val delPeriodo = cargarGastos().filter {
-            val cal = fechaDe(it)
+            val cal = fechaDe(it, formato)
             cal != null &&
                     cal.get(Calendar.YEAR) == anioSeleccionado &&
                     cal.get(Calendar.MONTH) == mesSeleccionado
@@ -96,7 +109,8 @@ class AnalisisControlador {
                 CategoriaTotal(
                     categoria = nombre,
                     total = subtotal,
-                    porcentaje = ((subtotal / total) * 100).toFloat()
+                    // Protección contra división entre cero
+                    porcentaje = if (total > 0.0) ((subtotal / total) * 100).toFloat() else 0f
                 )
             }
             .sortedByDescending { it.total }
