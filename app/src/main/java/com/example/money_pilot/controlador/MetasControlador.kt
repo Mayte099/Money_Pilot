@@ -13,7 +13,17 @@ data class ResultadoMeta(
 
 class MetasControlador {
 
-    private fun cargarMetas(): List<Meta> = AppDatosCompartidos.db.obtenerMetas()
+    private fun correoActivo(): String =
+        AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()?.correo?.trim()?.lowercase().orEmpty()
+
+    private fun cargarMetas(): List<Meta> {
+        val correo = correoActivo()
+        return if (correo.isNotBlank()) {
+            AppDatosCompartidos.db.obtenerMetasPorUsuario(correo)
+        } else {
+            AppDatosCompartidos.db.obtenerMetas()
+        }
+    }
 
     fun obtenerMetas(): List<MetaModelo> =
         cargarMetas().map { MetaModelo(it.nombre, it.montoObjetivo, it.montoActual) }
@@ -27,9 +37,12 @@ class MetasControlador {
     fun crearMeta(nombreTexto: String, montoTexto: String): ResultadoMeta {
         val errores = linkedMapOf<CampoMeta, String>()
         val nombre = nombreTexto.trim()
+        val correo = correoActivo()
         val metas = cargarMetas()
 
-        if (nombre.isBlank()) {
+        if (correo.isBlank()) {
+            errores[CampoMeta.NOMBRE] = "No hay una sesión activa"
+        } else if (nombre.isBlank()) {
             errores[CampoMeta.NOMBRE] = "El nombre es obligatorio"
         } else if (metas.any { it.nombre.equals(nombre, ignoreCase = true) }) {
             errores[CampoMeta.NOMBRE] = "Ya existe una meta con ese nombre"
@@ -44,7 +57,7 @@ class MetasControlador {
             return ResultadoMeta(false, errores)
         }
 
-        val id = AppDatosCompartidos.db.insertarMeta(Meta(0, nombre, monto, 0.0))
+        val id = AppDatosCompartidos.db.insertarMeta(Meta(0, nombre, monto, 0.0), correo)
         if (id == -1L) {
             return ResultadoMeta(false, mapOf(CampoMeta.NOMBRE to "No se pudo guardar la meta"))
         }
@@ -54,9 +67,12 @@ class MetasControlador {
     fun agregarMonto(nombreTexto: String, montoTexto: String): ResultadoMeta {
         val errores = linkedMapOf<CampoMeta, String>()
         val nombre = nombreTexto.trim()
+        val correo = correoActivo()
         var meta: Meta? = null
 
-        if (nombre.isBlank()) {
+        if (correo.isBlank()) {
+            errores[CampoMeta.NOMBRE] = "No hay una sesión activa"
+        } else if (nombre.isBlank()) {
             errores[CampoMeta.NOMBRE] = "El nombre es obligatorio"
         } else {
             meta = cargarMetas().firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }

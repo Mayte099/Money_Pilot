@@ -1,4 +1,4 @@
-package com.example.money_pilot.Controlador.autenticacion
+package com.example.money_pilot.controlador.autenticacion
 
 import com.example.money_pilot.modelo.ModeloIngreso
 

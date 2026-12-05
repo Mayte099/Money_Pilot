@@ -34,6 +34,7 @@ class PerfilActivity : ComponentActivity() {
         tvNombre = findViewById(R.id.tvNombreUsuario)
         tvCorreo = findViewById(R.id.tvCorreoUsuario)
 
+        findViewById<View>(R.id.btnBackPerfil).setOnClickListener { finish() }
         tvNombre.setOnClickListener { mostrarDialogoPerfil() }
         tvCorreo.setOnClickListener { mostrarDialogoPerfil() }
         findViewById<View>(R.id.ivAvatar).setOnClickListener { mostrarDialogoPerfil() }

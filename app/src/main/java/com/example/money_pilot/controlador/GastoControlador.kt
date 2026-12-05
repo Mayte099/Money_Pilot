@@ -101,10 +101,14 @@ class GastoControlador {
     }
 
     // Esta función recibe el gasto desde la vista y lo procesa
-    fun registrarNuevoGasto(gasto: GastoModelo): Boolean {
-        // 1. Validaciones básicas (que el monto no sea 0 y los campos no estén vacíos)
+    fun registrarNuevoGasto(gasto: GastoModelo, correoUsuario: String = ""): Boolean {
         if (gasto.monto <= 0.0 || gasto.monto > MONTO_MAXIMO || gasto.fecha.isBlank() || gasto.categoria.isBlank()) {
-            return false // Retorna falso si faltan datos
+            return false
+        }
+
+        val correoFinal = correoUsuario.trim().lowercase().ifBlank {
+            AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()?.correo?.trim()?.lowercase()
+                .orEmpty()
         }
 
         val idInsertado = AppDatosCompartidos.db.insertarGasto(
@@ -115,9 +119,10 @@ class GastoControlador {
                 categoria = gasto.categoria,
                 metodo = gasto.metodo,
                 descripcion = gasto.descripcion
-            )
+            ),
+            correoFinal
         )
 
-        return idInsertado != -1L // Retorna verdadero si se guardó bien
+        return idInsertado != -1L
     }
 }
