@@ -83,6 +83,8 @@
                 android:id="@+id/cbTrabaja"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
                 android:layout_marginBottom="16dp"
                 android:text="¿Actualmente trabajas?"
                 android:textColor="#333333" />
@@ -93,7 +95,7 @@
                 android:layout_height="50dp"
                 android:layout_marginBottom="24dp"
                 android:background="@drawable/bg_input"
-                android:hint="Ingreso Mensual (Opcional)"
+                android:hint="Ingreso Mensual Estimado (Opcional)"
                 android:inputType="numberDecimal"
                 android:paddingHorizontal="16dp" />
 
@@ -111,6 +113,8 @@
                 android:id="@+id/tvVolverLogin"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
                 android:layout_marginTop="16dp"
                 android:clickable="true"
                 android:focusable="true"

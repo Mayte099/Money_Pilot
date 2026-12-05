@@ -85,7 +85,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="120dp"
-            android:layout_marginBottom="30dp"
+            android:layout_marginBottom="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -199,6 +199,17 @@
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Mensaje de ingreso mensual estimado -->
+        <TextView
+            android:id="@+id/tvIngresoEstimado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:gravity="center"
+            android:text="Sin ingreso mensual estimado"
+            android:textColor="#8B263E"
+            android:textSize="12sp" />
 
         <!-- 4. DISTRIBUCIÓN -->
         <TextView

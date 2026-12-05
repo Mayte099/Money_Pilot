@@ -30,6 +30,7 @@ import com.example.money_pilot.bd.DatabaseHelper
 import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.modelo.entity.Ingreso
 import com.example.money_pilot.modelo.entity.Usuario
+import com.example.money_pilot.util.ajustarTeclado
 import com.github.mikephil.charting.charts.PieChart
 import com.github.mikephil.charting.data.PieData
 import com.github.mikephil.charting.data.PieDataSet
@@ -69,6 +70,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ajustarTeclado()
         Locale.setDefault(localeEs)
         val config = resources.configuration
         config.setLocale(localeEs)
@@ -303,7 +305,7 @@ class MainActivity : Activity() {
 
             val ingresoInicial = if (ingreso.isBlank()) 0.0 else ingreso.toDoubleOrNull()
             if (ingresoInicial == null || ingresoInicial.isNaN() || ingresoInicial.isInfinite() || ingresoInicial < 0.0) {
-                Toast.makeText(this, "El ingreso inicial no es válido", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "El ingreso mensual estimado no es válido", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
@@ -409,11 +411,9 @@ class MainActivity : Activity() {
     }
 
     private fun calcularSaldo(): Double {
-        val ingresoInicial =
-            dbHelper.obtenerUsuarioPorCorreo(correoUsuarioActual)?.ingresoInicial ?: 0.0
         val totalIngresos = dbHelper.obtenerTotalIngresos(correoUsuarioActual)
         val totalGastos = dbHelper.obtenerGastosPorUsuario(correoUsuarioActual).sumOf { it.monto }
-        return ingresoInicial + totalIngresos - totalGastos
+        return totalIngresos - totalGastos
     }
 
     private fun actualizarDashboard() {
@@ -422,6 +422,7 @@ class MainActivity : Activity() {
         val tvMontoGastos = findViewById<TextView>(R.id.tvMontoGastos) ?: return
         val tvMontoSaldo = findViewById<TextView>(R.id.tvMontoSaldo) ?: return
         val tvMontoIngresos = findViewById<TextView>(R.id.tvMontoIngresos) ?: return
+        val tvIngresoEstimado = findViewById<TextView>(R.id.tvIngresoEstimado)
         val tvCentroDona = findViewById<TextView>(R.id.tvCentroDona) ?: return
         val llLeyenda = findViewById<LinearLayout>(R.id.llLeyendaDashboard) ?: return
         val chart = findViewById<PieChart>(R.id.chartDashboard) ?: return
@@ -429,6 +430,14 @@ class MainActivity : Activity() {
         val nombreMes = nombresMeses[mesSeleccionado]
         tvSubtituloMes.text = nombreMes
         tvTituloGrafica.text = "Gastos de ${nombreMes.lowercase(localeEs)}"
+
+        val ingresoEstimado =
+            dbHelper.obtenerUsuarioPorCorreo(correoUsuarioActual)?.ingresoInicial ?: 0.0
+        tvIngresoEstimado?.text = if (ingresoEstimado > 0.0) {
+            "Ingreso mensual estimado: ${dinero(ingresoEstimado)}"
+        } else {
+            "Sin ingreso mensual estimado"
+        }
 
         val gastosMes =
             dbHelper.obtenerGastosPorUsuario(correoUsuarioActual).filter { dentroDelMes(it.fecha) }

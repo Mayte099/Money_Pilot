@@ -12,6 +12,7 @@ import com.example.money_pilot.R
 import com.example.money_pilot.controlador.CampoGasto
 import com.example.money_pilot.controlador.GastoControlador
 import com.example.money_pilot.modelo.AppDatosCompartidos
+import com.example.money_pilot.util.ajustarTeclado
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -23,6 +24,7 @@ class GastoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ajustarTeclado()
         setContentView(R.layout.gasto)
 
         AppDatosCompartidos.iniciar(this)
