@@ -12,9 +12,6 @@ class AnalisisControlador {
 
     companion object {
         val instancia = AnalisisControlador()
-
-        // Mismo formato que usa MainActivity / ingreso.xml (dd/MM/yyyy).
-        // Se define aquí para no depender de GastoControlador.FORMATO_FECHA.
         private const val FORMATO_FECHA = "dd/MM/yyyy"
     }
 
@@ -24,9 +21,21 @@ class AnalisisControlador {
     private var mesSeleccionado = Calendar.getInstance().get(Calendar.MONTH)
     private var analisis = AnalisisModelo()
 
-    // Lee SIEMPRE desde SQLite (moneypilot.db) a través de AppDatosCompartidos.db
-    private fun cargarGastos(): List<GastoModelo> =
-        AppDatosCompartidos.db.obtenerGastos().map {
+    private fun cargarGastos(): List<GastoModelo> {
+        val correoActivo = AppDatosCompartidos.db
+            .obtenerUsuarioConSesionActiva()
+            ?.correo
+            ?.lowercase()
+            ?.trim()
+            .orEmpty()
+
+        val gastosEntidad = if (correoActivo.isNotBlank()) {
+            AppDatosCompartidos.db.obtenerGastosPorUsuario(correoActivo)
+        } else {
+            AppDatosCompartidos.db.obtenerGastos()
+        }
+
+        return gastosEntidad.map {
             GastoModelo(
                 monto = it.monto,
                 fecha = it.fecha,
@@ -35,8 +44,8 @@ class AnalisisControlador {
                 descripcion = it.descripcion
             )
         }
+    }
 
-    // FIX: antes usaba 'gastos' (no existe). Ahora usa cargarGastos().
     fun obtenerTotalGeneralGastos(): Double {
         return cargarGastos().sumOf { it.monto }
     }
@@ -109,7 +118,6 @@ class AnalisisControlador {
                 CategoriaTotal(
                     categoria = nombre,
                     total = subtotal,
-                    // Protección contra división entre cero
                     porcentaje = if (total > 0.0) ((subtotal / total) * 100).toFloat() else 0f
                 )
             }
@@ -134,3 +142,4 @@ class AnalisisControlador {
         return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 }
+
