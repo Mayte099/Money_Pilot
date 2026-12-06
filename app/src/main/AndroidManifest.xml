@@ -12,7 +12,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Money_Pilot">
 
-        <!-- Declara la Activity Principal como la pantalla de inicio (LAUNCHER) -->
         <activity
             android:name=".controlador.tareas.MainActivity"
             android:exported="true"

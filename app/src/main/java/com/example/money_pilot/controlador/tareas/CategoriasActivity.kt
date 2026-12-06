@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.example.money_pilot.R
 import com.example.money_pilot.controlador.CategoriasControlador
+import com.example.money_pilot.modelo.AppDatosCompartidos
 
 class CategoriasActivity : ComponentActivity() {
 
@@ -31,6 +32,7 @@ class CategoriasActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppDatosCompartidos.iniciar(this)
         setContentView(R.layout.activity_categorias)
 
         modoSeleccion = intent.getBooleanExtra(EXTRA_SELECCION, false)

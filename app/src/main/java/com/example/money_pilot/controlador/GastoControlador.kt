@@ -2,6 +2,7 @@ package com.example.money_pilot.controlador
 
 import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.modelo.GastoModelo
+import com.example.money_pilot.modelo.entity.Gasto
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -100,17 +101,28 @@ class GastoControlador {
     }
 
     // Esta función recibe el gasto desde la vista y lo procesa
-    fun registrarNuevoGasto(gasto: GastoModelo): Boolean {
-        // 1. Validaciones básicas (que el monto no sea 0 y los campos no estén vacíos)
+    fun registrarNuevoGasto(gasto: GastoModelo, correoUsuario: String = ""): Boolean {
         if (gasto.monto <= 0.0 || gasto.monto > MONTO_MAXIMO || gasto.fecha.isBlank() || gasto.categoria.isBlank()) {
-            return false // Retorna falso si faltan datos
+            return false
         }
 
-        // 2. Aquí irá la conexión a tu base de datos (Room o SQLite)
-        // Por ahora simularemos que se guardó correctamente imprimiéndolo en consola
-        println("Gasto guardado exitosamente: $gasto")
-        AnalisisControlador.instancia.agregarGasto(gasto)
+        val correoFinal = correoUsuario.trim().lowercase().ifBlank {
+            AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()?.correo?.trim()?.lowercase()
+                .orEmpty()
+        }
 
-        return true // Retorna verdadero si se guardó bien
+        val idInsertado = AppDatosCompartidos.db.insertarGasto(
+            Gasto(
+                id = 0,
+                monto = gasto.monto,
+                fecha = gasto.fecha,
+                categoria = gasto.categoria,
+                metodo = gasto.metodo,
+                descripcion = gasto.descripcion
+            ),
+            correoFinal
+        )
+
+        return idInsertado != -1L
     }
 }

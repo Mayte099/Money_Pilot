@@ -18,6 +18,8 @@ import com.example.money_pilot.R
 import com.example.money_pilot.controlador.CampoMeta
 import com.example.money_pilot.controlador.MetasControlador
 import com.example.money_pilot.controlador.ResultadoMeta
+import com.example.money_pilot.modelo.AppDatosCompartidos
+import com.example.money_pilot.util.ajustarTeclado
 import java.util.Locale
 
 class MetasActivity : ComponentActivity() {
@@ -34,6 +36,8 @@ class MetasActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ajustarTeclado()
+        AppDatosCompartidos.iniciar(this)
         setContentView(R.layout.activity_metas)
 
         etNombre = findViewById(R.id.etNombreMeta)
