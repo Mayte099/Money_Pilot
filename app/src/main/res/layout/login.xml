@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- ScrollView permite desplazar la pantalla hacia arriba o abajo si no cabe todo el contenido -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FDF6F7"
     android:fillViewport="true">
 
+    <!-- LinearLayout vertical para ordenar los elementos uno debajo de otro y centrados -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -12,6 +14,7 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <!-- Imagen del logo de la aplicación MoneyPilot -->
         <ImageView
             android:id="@+id/imgLogo"
             android:layout_width="100dp"
@@ -20,6 +23,7 @@
             android:contentDescription="Logo"
             android:src="@drawable/logo" />
 
+        <!-- Título principal de bienvenida -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -29,6 +33,7 @@
             android:textSize="28sp"
             android:textStyle="bold" />
 
+        <!-- Subtítulo con indicación para el usuario -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -37,6 +42,7 @@
             android:textColor="#666666"
             android:textSize="14sp" />
 
+        <!-- Caja de texto para ingresar el correo electrónico -->
         <EditText
             android:id="@+id/etUsuario"
             android:layout_width="match_parent"
@@ -47,6 +53,7 @@
             android:inputType="textEmailAddress"
             android:paddingHorizontal="16dp" />
 
+        <!-- Caja de texto para ingresar la contraseña oculta -->
         <EditText
             android:id="@+id/etContrasena"
             android:layout_width="match_parent"
@@ -57,6 +64,7 @@
             android:inputType="textPassword"
             android:paddingHorizontal="16dp" />
 
+        <!-- Botón para enviar los datos e iniciar sesión -->
         <android.widget.Button
             android:id="@+id/btnIniciarSesion"
             android:layout_width="match_parent"
@@ -68,6 +76,7 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
+        <!-- Texto presionable para cambiar a la pantalla de crear cuenta -->
         <TextView
             android:id="@+id/tvCrearCuenta"
             android:layout_width="wrap_content"

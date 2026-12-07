@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Contenedor desplazable que evita que los campos se corten en pantallas pequeñas -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FDF6F7"
     android:fillViewport="true">
 
+    <!-- Contenedor general centrado en la pantalla -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -12,7 +14,7 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- Contenedor blanco tipo tarjeta centrada -->
+        <!-- Tarjeta blanca centrada con bordes redondeados (bg_card_clean) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -22,6 +24,7 @@
             android:orientation="vertical"
             android:padding="24dp">
 
+            <!-- Título del formulario -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -31,6 +34,7 @@
                 android:textSize="26sp"
                 android:textStyle="bold" />
 
+            <!-- Subtítulo del formulario -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -39,6 +43,7 @@
                 android:textColor="#666666"
                 android:textSize="14sp" />
 
+            <!-- Campo para capturar el Nombre Completo (solo letras) -->
             <EditText
                 android:id="@+id/etNombreCompleto"
                 android:layout_width="match_parent"
@@ -49,6 +54,7 @@
                 android:inputType="textPersonName"
                 android:paddingHorizontal="16dp" />
 
+            <!-- Campo para capturar el Correo Electrónico con validación -->
             <EditText
                 android:id="@+id/etCorreo"
                 android:layout_width="match_parent"
@@ -59,6 +65,7 @@
                 android:inputType="textEmailAddress"
                 android:paddingHorizontal="16dp" />
 
+            <!-- Campo para capturar la Contraseña (mínimo 8 caracteres) -->
             <EditText
                 android:id="@+id/etPasswordReg"
                 android:layout_width="match_parent"
@@ -69,6 +76,7 @@
                 android:inputType="textPassword"
                 android:paddingHorizontal="16dp" />
 
+            <!-- Campo para confirmar la Contraseña -->
             <EditText
                 android:id="@+id/etConfirmPasswordReg"
                 android:layout_width="match_parent"
@@ -79,6 +87,7 @@
                 android:inputType="textPassword"
                 android:paddingHorizontal="16dp" />
 
+            <!-- Casilla de verificación (CheckBox) para indicar estado laboral -->
             <CheckBox
                 android:id="@+id/cbTrabaja"
                 android:layout_width="match_parent"
@@ -89,6 +98,7 @@
                 android:text="¿Actualmente trabajas?"
                 android:textColor="#333333" />
 
+            <!-- Campo opcional para ingresar el saldo inicial -->
             <EditText
                 android:id="@+id/etIngresoInicial"
                 android:layout_width="match_parent"
@@ -99,6 +109,7 @@
                 android:inputType="numberDecimal"
                 android:paddingHorizontal="16dp" />
 
+            <!-- Botón principal para procesar el registro -->
             <android.widget.Button
                 android:id="@+id/btnCrearMiCuenta"
                 android:layout_width="match_parent"
@@ -109,6 +120,7 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
+            <!-- Texto para regresar al Inicio de Sesión si ya tiene cuenta -->
             <TextView
                 android:id="@+id/tvVolverLogin"
                 android:layout_width="wrap_content"
