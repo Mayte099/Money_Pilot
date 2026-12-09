@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de listado y creación de categorías -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -6,6 +7,7 @@
     android:orientation="vertical"
     android:padding="24dp">
 
+    <!-- Header superior con botón de retorno y título -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -34,6 +36,7 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
+    <!-- Contenedor dinámico donde se agregan las tarjetas de categorías guardadas -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -49,6 +52,7 @@
             android:orientation="vertical" />
     </ScrollView>
 
+    <!-- Botón para añadir una nueva categoría personalizada -->
     <Button
         android:id="@+id/btnAnadirCategoria"
         android:layout_width="match_parent"

@@ -1,5 +1,6 @@
 package com.example.money_pilot.controlador.tareas
 
+// Importamos librerías para la pantalla de registro de gastos
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
@@ -17,6 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+// Pantalla para registrar egresos de dinero (gastos)
 class GastoActivity : Activity() {
 
     private val controlador = GastoControlador()
@@ -40,10 +42,10 @@ class GastoActivity : Activity() {
         val btnClear = findViewById<Button>(R.id.btnClear)
         val btnSave = findViewById<Button>(R.id.btnSave)
 
-        // Navegación
+        // Botón para regresar a la vista anterior
         btnBack?.setOnClickListener { finish() }
 
-        // Fecha por defecto hoy + DatePicker en formato dd/MM/yyyy
+        // Colocamos la fecha de hoy por defecto y abrimos el selector de calendario al tocar
         val sdf = SimpleDateFormat(GastoControlador.FORMATO_FECHA, localeMx)
         etDate?.setText(controlador.fechaHoy())
         etDate?.isFocusable = false
@@ -64,7 +66,7 @@ class GastoActivity : Activity() {
             ).show()
         }
 
-        // Categorías sincronizadas con AppDatosCompartidos
+        // Selección emergente de categoría
         etCategory?.isFocusable = false
         etCategory?.isClickable = true
         etCategory?.setOnClickListener {
@@ -77,7 +79,7 @@ class GastoActivity : Activity() {
                 .show()
         }
 
-        // Métodos de pago desde GastoControlador
+        // Selección emergente de método de pago
         etMethod?.isFocusable = false
         etMethod?.isClickable = true
         etMethod?.setOnClickListener {
@@ -90,7 +92,7 @@ class GastoActivity : Activity() {
                 .show()
         }
 
-        // Botón Limpiar
+        // Botón "Limpiar" para vaciar el contenido de los campos
         btnClear?.setOnClickListener {
             etAmount?.text?.clear()
             etCategory?.text?.clear()
@@ -99,7 +101,7 @@ class GastoActivity : Activity() {
             etDate?.setText(controlador.fechaHoy())
         }
 
-        // Botón Guardar conectado a GastoControlador -> AnalisisControlador
+        // Botón "Guardar" para validar y registrar el nuevo gasto
         btnSave?.setOnClickListener {
             val resultado = controlador.validarYRegistrar(
                 montoTexto = etAmount?.text?.toString() ?: "",

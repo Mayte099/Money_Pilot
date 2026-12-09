@@ -1,5 +1,6 @@
 package com.example.money_pilot.controlador
 
+// Importamos librerías para procesar fechas y cálculos estadísticos de gastos
 import com.example.money_pilot.modelo.AnalisisModelo
 import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.modelo.CategoriaTotal
@@ -8,19 +9,23 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+// Controlador encargado de procesar los gastos y calcular los totales, porcentajes y promedios
 class AnalisisControlador {
 
     companion object {
+        // Instancia única (Singleton) para acceder al controlador desde cualquier pantalla
         val instancia = AnalisisControlador()
         private const val FORMATO_FECHA = "dd/MM/yyyy"
     }
 
     private val localeFecha: Locale = Locale.forLanguageTag("es-MX")
 
+    // Año y mes seleccionados para filtrar estadísticas (por defecto el actual)
     private var anioSeleccionado = Calendar.getInstance().get(Calendar.YEAR)
     private var mesSeleccionado = Calendar.getInstance().get(Calendar.MONTH)
     private var analisis = AnalisisModelo()
 
+    // Carga los gastos registrados en la base de datos pertenecientes al usuario activo
     private fun cargarGastos(): List<GastoModelo> {
         val correoActivo = AppDatosCompartidos.db
             .obtenerUsuarioConSesionActiva()
@@ -46,10 +51,12 @@ class AnalisisControlador {
         }
     }
 
+    // Calcula la suma total acumulada de todos los gastos del usuario
     fun obtenerTotalGeneralGastos(): Double {
         return cargarGastos().sumOf { it.monto }
     }
 
+    // Cambia el mes y año seleccionados y recalcula las estadísticas
     fun seleccionarMes(anio: Int, mes: Int) {
         anioSeleccionado = anio
         mesSeleccionado = mes
@@ -60,6 +67,7 @@ class AnalisisControlador {
 
     fun mesSeleccionado(): Int = mesSeleccionado
 
+    // Devuelve la lista de meses que contienen registros de gastos
     fun mesesDisponibles(): List<Pair<Int, Int>> {
         val meses = linkedSetOf<Pair<Int, Int>>()
         val cal = Calendar.getInstance()
@@ -76,16 +84,19 @@ class AnalisisControlador {
         return meses.sortedByDescending { it.first * 12 + it.second }
     }
 
+    // Recalcula y entrega el objeto modelo de análisis con totales y porcentajes
     fun obtenerAnalisis(): AnalisisModelo {
         recalcular()
         return analisis
     }
 
+    // Revisa si existen gastos guardados
     fun hayGastos(): Boolean = cargarGastos().isNotEmpty()
 
     private fun nuevoFormato(): SimpleDateFormat =
         SimpleDateFormat(FORMATO_FECHA, localeFecha).apply { isLenient = false }
 
+    // Convierte el texto de fecha de un gasto a un objeto Calendar
     private fun fechaDe(gasto: GastoModelo, formato: SimpleDateFormat = nuevoFormato()): Calendar? {
         return try {
             val fecha = formato.parse(gasto.fecha.trim()) ?: return null
@@ -95,6 +106,7 @@ class AnalisisControlador {
         }
     }
 
+    // Recalcula los subtotales por categoría, porcentajes y promedio diario
     private fun recalcular() {
         val formato = nuevoFormato()
         val delPeriodo = cargarGastos().filter {
@@ -111,6 +123,7 @@ class AnalisisControlador {
 
         val total = delPeriodo.sumOf { it.monto }
 
+        // Agrupamos los gastos por nombre de categoría y sacamos porcentajes
         val categorias = delPeriodo
             .groupBy { it.categoria.trim() }
             .map { (nombre, lista) ->
@@ -123,6 +136,7 @@ class AnalisisControlador {
             }
             .sortedByDescending { it.total }
 
+        // Asignamos el resultado al objeto Análisis
         analisis = AnalisisModelo(
             totalGeneral = total,
             categorias = categorias,
@@ -142,4 +156,3 @@ class AnalisisControlador {
         return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 }
-

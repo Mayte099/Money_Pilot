@@ -1,5 +1,6 @@
 package com.example.money_pilot.controlador.tareas
 
+// Importamos controles de diseño, diálogos emergentes e intenciones
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -17,6 +18,7 @@ import com.example.money_pilot.R
 import com.example.money_pilot.controlador.CategoriasControlador
 import com.example.money_pilot.modelo.AppDatosCompartidos
 
+// Actividad encargada de mostrar la lista de categorías existentes y permitir crear nuevas
 class CategoriasActivity : ComponentActivity() {
 
     companion object {
@@ -35,6 +37,7 @@ class CategoriasActivity : ComponentActivity() {
         AppDatosCompartidos.iniciar(this)
         setContentView(R.layout.activity_categorias)
 
+        // Verificamos si abrimos esta pantalla en modo selección desde otro formulario
         modoSeleccion = intent.getBooleanExtra(EXTRA_SELECCION, false)
 
         llCategorias = findViewById(R.id.llCategorias)
@@ -43,9 +46,11 @@ class CategoriasActivity : ComponentActivity() {
         findViewById<ImageView>(R.id.btnBackCategorias).setOnClickListener { finish() }
         btnAnadir.setOnClickListener { mostrarDialogoNueva() }
 
+        // Mostramos en pantalla la lista de categorías
         mostrarCategorias()
     }
 
+    // Dibuja en la vista la lista de tarjetas para cada categoría guardada
     private fun mostrarCategorias() {
         llCategorias.removeAllViews()
         val inflater = LayoutInflater.from(this)
@@ -66,6 +71,7 @@ class CategoriasActivity : ComponentActivity() {
         }
     }
 
+    // Muestra una ventana emergente para escribir y agregar una nueva categoría personalizada
     private fun mostrarDialogoNueva() {
         val contenedor = FrameLayout(this)
         val padding = (24 * resources.displayMetrics.density).toInt()

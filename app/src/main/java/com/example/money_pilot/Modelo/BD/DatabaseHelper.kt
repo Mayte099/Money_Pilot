@@ -11,11 +11,14 @@ import com.example.money_pilot.modelo.entity.Ingreso
 import com.example.money_pilot.modelo.entity.Meta
 import com.example.money_pilot.modelo.entity.Usuario
 
+// Helper de SQLiteOpenHelper para crear, actualizar y consultar las tablas de la base de datos local del celular
 class DatabaseHelper(context: Context) :
     SQLiteOpenHelper(context.applicationContext, NOMBRE_BD, null, VERSION_BD) {
 
     companion object {
+        // Nombre del archivo de base de datos SQLite guardado localmente en el dispositivo
         private const val NOMBRE_BD = "moneypilot.db"
+        // Versión interna de la estructura de la base de datos
         private const val VERSION_BD = 4
 
         // Tabla usuarios

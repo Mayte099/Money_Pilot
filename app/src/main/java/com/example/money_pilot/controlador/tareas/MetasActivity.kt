@@ -1,5 +1,6 @@
 package com.example.money_pilot.controlador.tareas
 
+// Importamos componentes visuales y utilidades para la pantalla de metas de ahorro
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -22,6 +23,7 @@ import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.util.ajustarTeclado
 import java.util.Locale
 
+// Pantalla para crear metas financieras de ahorro y agregarle abonos
 class MetasActivity : ComponentActivity() {
 
     private lateinit var etNombre: EditText
@@ -48,6 +50,7 @@ class MetasActivity : ComponentActivity() {
         llMetas = findViewById(R.id.llMetas)
         tvActivas = findViewById(R.id.tvActivas)
 
+        // Limpiamos los mensajes de error cuando el usuario vuelva a teclear sobre las cajas
         listOf(etNombre, etMonto).forEach { campo ->
             campo.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -60,6 +63,7 @@ class MetasActivity : ComponentActivity() {
 
         btnBack.setOnClickListener { finish() }
 
+        // Botón para crear una meta nueva
         btnCrear.setOnClickListener {
             procesar(
                 controlador.crearMeta(etNombre.text.toString(), etMonto.text.toString()),
@@ -67,6 +71,7 @@ class MetasActivity : ComponentActivity() {
             )
         }
 
+        // Botón para abonar un monto a una meta existente
         btnAgregarMonto.setOnClickListener {
             procesar(
                 controlador.agregarMonto(etNombre.text.toString(), etMonto.text.toString()),
@@ -77,6 +82,7 @@ class MetasActivity : ComponentActivity() {
         mostrarMetas()
     }
 
+    // Muestra los errores o la notificación de éxito al procesar una meta
     private fun procesar(resultado: ResultadoMeta, mensajeExito: String) {
         if (!resultado.exito) {
             resultado.errores.forEach { (campo, mensaje) ->
@@ -97,6 +103,7 @@ class MetasActivity : ComponentActivity() {
         CampoMeta.MONTO -> etMonto
     }
 
+    // Dibuja en la vista la lista de metas activas con sus barras de progreso (ProgressBar)
     private fun mostrarMetas() {
         llMetas.removeAllViews()
         val metas = controlador.obtenerMetas()
