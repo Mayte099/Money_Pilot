@@ -1,12 +1,15 @@
 package com.example.money_pilot.controlador
 
+// Importamos validadores de correo y hashing para contraseñas
 import android.util.Patterns
 import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.modelo.UsuarioModelo
 import java.security.MessageDigest
 
+// Identificadores de errores en la pantalla de contraseña
 enum class CampoContrasena { ACTUAL, NUEVA, CONFIRMACION }
 
+// Identificadores de errores en la edición de perfil
 enum class CampoPerfil { NOMBRE, CORREO }
 
 data class ResultadoContrasena(
@@ -19,6 +22,7 @@ data class ResultadoPerfil(
     val errores: Map<CampoPerfil, String>
 )
 
+// Controlador para la gestión de perfil de usuario y cambio seguro de contraseña
 class PerfilControlador {
 
     companion object {
@@ -29,11 +33,13 @@ class PerfilControlador {
 
     fun tieneContrasena(): Boolean = AppDatosCompartidos.usuario.contrasenaHash.isNotEmpty()
 
+    // Cifra el texto plano de la contraseña usando el algoritmo seguro SHA-256
     private fun cifrar(texto: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8))
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
+    // Valida y actualiza el nombre y correo del usuario
     fun guardarPerfil(nombreTexto: String, correoTexto: String): ResultadoPerfil {
         val errores = linkedMapOf<CampoPerfil, String>()
         val nombre = nombreTexto.trim()
@@ -57,6 +63,7 @@ class PerfilControlador {
         return ResultadoPerfil(true, emptyMap())
     }
 
+    // Valida y cambia la contraseña activa cifrándola en SHA-256
     fun cambiarContrasena(actual: String, nueva: String, confirmacion: String): ResultadoContrasena {
         val errores = linkedMapOf<CampoContrasena, String>()
         val existe = tieneContrasena()
