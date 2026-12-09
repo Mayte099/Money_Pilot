@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plantilla individual para cada tarjeta de meta de ahorro con barra de progreso -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -14,7 +13,6 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <!-- Icono de bandera para metas -->
         <ImageView
             android:layout_width="44dp"
             android:layout_height="44dp"
@@ -29,7 +27,6 @@
             android:layout_marginStart="12dp"
             android:orientation="vertical">
 
-            <!-- Nombre de la meta de ahorro -->
             <TextView
                 android:id="@+id/tvNombreMeta"
                 android:layout_width="wrap_content"
@@ -38,7 +35,6 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
-            <!-- Texto de progreso monetario ($montoActual de $montoObjetivo) -->
             <TextView
                 android:id="@+id/tvMontosMeta"
                 android:layout_width="wrap_content"
@@ -48,7 +44,6 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Texto de porcentaje completado (%) -->
         <TextView
             android:id="@+id/tvPorcentajeMeta"
             android:layout_width="wrap_content"
@@ -58,7 +53,6 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Barra de progreso visual horizontal -->
     <ProgressBar
         android:id="@+id/pbMeta"
         style="?android:attr/progressBarStyleHorizontal"
