@@ -1,31 +1,45 @@
 package com.example.money_pilot.controlador.autenticacion
 
+import com.example.money_pilot.modelo.AppDatosCompartidos
 import com.example.money_pilot.modelo.ModeloIngreso
+import com.example.money_pilot.modelo.entity.Ingreso
 
-// Controlador para gestionar las operaciones de registro y suma de ingresos de cada usuario
 class ControladorIngreso {
 
     companion object {
-        // Función que calcula la suma total de ingresos que tiene acumulados un usuario específico
-        fun obtenerTotalIngresos(correoUsuario: String): Double {
-            // Buscamos al usuario por su correo; si no existe, regresamos 0.0
-            val usuario = controladorcrearcuenta.obtenerUsuario(correoUsuario) ?: return 0.0
-
-            // Sumamos los montos de todos los ingresos guardados en la lista de ese usuario
-            val totalRegistrado = usuario.listaIngresos.sumOf { it.monto }
-
-            // Retornamos la suma del ingreso inicial de registro más todos sus nuevos ingresos
-            return usuario.ingresoInicial + totalRegistrado
+        private fun correoResuelto(correoUsuario: String): String {
+            val limpio = correoUsuario.lowercase().trim()
+            if (limpio.isNotBlank()) return limpio
+            return AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()?.correo?.lowercase()?.trim().orEmpty()
         }
 
-        // Función que devuelve la lista completa de ingresos registrados de un usuario
+        fun obtenerTotalIngresos(correoUsuario: String): Double {
+            val correo = correoResuelto(correoUsuario)
+            if (correo.isBlank()) return 0.0
+
+            val usuario = AppDatosCompartidos.db.obtenerUsuarioPorCorreo(correo)
+            val ingresoInicial = usuario?.ingresoInicial ?: 0.0
+            val totalRegistrado = AppDatosCompartidos.db.obtenerTotalIngresos(correo)
+            return ingresoInicial + totalRegistrado
+        }
+
         fun obtenerListaIngresos(correoUsuario: String): List<ModeloIngreso> {
-            val usuario = controladorcrearcuenta.obtenerUsuario(correoUsuario)
-            return usuario?.listaIngresos ?: emptyList()
+            val correo = correoResuelto(correoUsuario)
+            if (correo.isBlank()) return emptyList()
+
+            return AppDatosCompartidos.db.obtenerIngresosPorUsuario(correo).map {
+                ModeloIngreso(
+                    id = it.id,
+                    monto = it.monto,
+                    categoria = it.categoria,
+                    fecha = it.fecha,
+                    metodo = it.metodo,
+                    descripcion = it.descripcion
+                )
+            }
         }
     }
 
-    // Función principal para registrar un nuevo ingreso a la cuenta activa
     fun registrarIngreso(
         correoUsuario: String,
         montoStr: String,
@@ -34,50 +48,44 @@ class ControladorIngreso {
         metodo: String,
         descripcion: String
     ): String? {
-        // Buscamos la cuenta del usuario actual
-        val usuario = controladorcrearcuenta.obtenerUsuario(correoUsuario)
-            ?: return "Error: Usuario no encontrado. Inicia sesión de nuevo."
+        val correo = correoResuelto(correoUsuario)
+        if (correo.isBlank() || AppDatosCompartidos.db.obtenerUsuarioPorCorreo(correo) == null) {
+            return "Error: Usuario no encontrado. Inicia sesión de nuevo."
+        }
 
-        // 1. Validamos que hayan ingresado un monto
         if (montoStr.isBlank()) {
             return "Por favor ingresa un monto válido."
         }
 
-        // Convertimos el texto a número y validamos que sea mayor a 0
-        val monto = montoStr.toDoubleOrNull()
-        if (monto == null || monto <= 0.0) {
+        val monto = montoStr.trim().replace(',', '.').toDoubleOrNull()
+        if (monto == null || monto.isNaN() || monto.isInfinite() || monto <= 0.0) {
             return "El monto debe ser mayor a 0."
         }
 
-        // 2. Validamos que hayan elegido una categoría válida de la lista
         if (categoria.isBlank() || categoria.contains("Selecciona")) {
             return "Por favor selecciona una categoría."
         }
 
-        // 3. Validamos que la fecha no esté vacía
         if (fecha.isBlank()) {
             return "Por favor selecciona una fecha válida."
         }
 
-        // 4. Validamos que hayan seleccionado un método de pago de la lista
         if (metodo.isBlank() || metodo.contains("Selecciona")) {
             return "Por favor selecciona un método de pago."
         }
 
-        // Creamos el objeto con los datos del nuevo ingreso registrado
-        val nuevoIngreso = ModeloIngreso(
-            id = System.currentTimeMillis().toString(),
-            monto = monto,
-            categoria = categoria,
-            fecha = fecha,
-            metodo = metodo,
-            descripcion = descripcion
+        val idInsertado = AppDatosCompartidos.db.insertarIngreso(
+            Ingreso(
+                id = System.currentTimeMillis().toString(),
+                correoUsuario = correo,
+                monto = monto,
+                categoria = categoria.trim(),
+                fecha = fecha.trim(),
+                metodo = metodo.trim(),
+                descripcion = descripcion.trim()
+            )
         )
 
-        // Agregamos el nuevo ingreso a la lista propia de este usuario
-        usuario.listaIngresos.add(nuevoIngreso)
-
-        // Regresamos null indicando que el ingreso se guardó sin problemas
-        return null
+        return if (idInsertado != -1L) null else "No se pudo guardar el ingreso en la base de datos."
     }
 }
