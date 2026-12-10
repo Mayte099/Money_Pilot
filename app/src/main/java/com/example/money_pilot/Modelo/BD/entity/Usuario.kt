@@ -1,5 +1,6 @@
 package com.example.money_pilot.modelo.entity
 
+// Entidad SQLite para guardar la cuenta de usuario en la base de datos
 data class Usuario(
     val id: Int = 0,
     val nombre: String,

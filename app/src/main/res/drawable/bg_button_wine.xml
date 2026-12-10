@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Drawable de forma rectangular con color de fondo vino y bordes redondeados (12dp) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
+    <!-- Color de relleno vino (#8B263E) para botones principales -->
     <solid android:color="#8B263E" />
+    <!-- Esquinas suavemente redondeadas con un radio de 12dp -->
     <corners android:radius="12dp" />
 </shape>

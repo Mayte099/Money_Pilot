@@ -1,5 +1,6 @@
 package com.example.money_pilot.controlador.tareas
 
+// Importamos librerías para la gestión de perfil y edición de datos del usuario
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -17,6 +18,7 @@ import com.example.money_pilot.controlador.CampoPerfil
 import com.example.money_pilot.controlador.PerfilControlador
 import com.example.money_pilot.modelo.AppDatosCompartidos
 
+// Pantalla del perfil del usuario para ver datos, editar nombre/correo o cambiar la contraseña
 class PerfilActivity : ComponentActivity() {
 
     private lateinit var tvNombre: TextView
@@ -34,6 +36,8 @@ class PerfilActivity : ComponentActivity() {
         tvNombre = findViewById(R.id.tvNombreUsuario)
         tvCorreo = findViewById(R.id.tvCorreoUsuario)
 
+        // Eventos de clic
+        findViewById<View>(R.id.btnBackPerfil).setOnClickListener { finish() }
         tvNombre.setOnClickListener { mostrarDialogoPerfil() }
         tvCorreo.setOnClickListener { mostrarDialogoPerfil() }
         findViewById<View>(R.id.ivAvatar).setOnClickListener { mostrarDialogoPerfil() }
@@ -48,6 +52,7 @@ class PerfilActivity : ComponentActivity() {
         mostrarUsuario()
     }
 
+    // Sincroniza la información del usuario con la base de datos local SQLite
     private fun sincronizarSesion(): Boolean {
         val activo = dbHelper.obtenerUsuarioConSesionActiva() ?: return false
         AppDatosCompartidos.actualizarPerfil(activo.nombre, activo.correo)
@@ -62,6 +67,7 @@ class PerfilActivity : ComponentActivity() {
         finish()
     }
 
+    // Muestra en los componentes de texto el nombre y correo del usuario activo
     private fun mostrarUsuario() {
         val usuario = controlador.obtenerUsuario()
         tvNombre.text = if (usuario.nombre.isBlank()) "Toca para agregar tu nombre" else usuario.nombre
@@ -90,6 +96,7 @@ class PerfilActivity : ComponentActivity() {
         return campo
     }
 
+    // Muestra una ventana emergente para editar nombre y correo del perfil
     private fun mostrarDialogoPerfil() {
         val usuario = controlador.obtenerUsuario()
         val correoAnterior = usuario.correo.lowercase().trim()
@@ -151,6 +158,7 @@ class PerfilActivity : ComponentActivity() {
         dialogo.show()
     }
 
+    // Muestra una ventana emergente para cambiar la contraseña
     private fun mostrarDialogoContrasena() {
         val existe = controlador.tieneContrasena()
         val contenedor = LinearLayout(this)
@@ -199,6 +207,7 @@ class PerfilActivity : ComponentActivity() {
         dialogo.show()
     }
 
+    // Ventana de confirmación antes de cerrar la sesión activa del usuario
     private fun confirmarCierreSesion() {
         AlertDialog.Builder(this)
             .setTitle("Cerrar sesión")

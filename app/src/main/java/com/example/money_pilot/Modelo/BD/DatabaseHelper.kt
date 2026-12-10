@@ -11,12 +11,15 @@ import com.example.money_pilot.modelo.entity.Ingreso
 import com.example.money_pilot.modelo.entity.Meta
 import com.example.money_pilot.modelo.entity.Usuario
 
+// Helper de SQLiteOpenHelper para crear, actualizar y consultar las tablas de la base de datos local del celular
 class DatabaseHelper(context: Context) :
     SQLiteOpenHelper(context.applicationContext, NOMBRE_BD, null, VERSION_BD) {
 
     companion object {
+        // Nombre del archivo de base de datos SQLite guardado localmente en el dispositivo
         private const val NOMBRE_BD = "moneypilot.db"
-        private const val VERSION_BD = 1
+        // Versión interna de la estructura de la base de datos
+        private const val VERSION_BD = 4
 
         // Tabla usuarios
         private const val TABLA_USUARIOS = "usuarios"
@@ -42,6 +45,7 @@ class DatabaseHelper(context: Context) :
         // Tabla gastos
         private const val TABLA_GASTOS = "gastos"
         private const val COL_GAS_ID = "id"
+        private const val COL_GAS_CORREO_USR = "correo_usuario"
         private const val COL_GAS_MONTO = "monto"
         private const val COL_GAS_FECHA = "fecha"
         private const val COL_GAS_CATEGORIA = "categoria"
@@ -50,12 +54,15 @@ class DatabaseHelper(context: Context) :
 
         // Tabla categorias
         private const val TABLA_CATEGORIAS = "categorias"
+        private const val COL_CAT_ID = "id"
+        private const val COL_CAT_CORREO_USR = "correo_usuario"
         private const val COL_CAT_NOMBRE = "nombre"
         private const val COL_CAT_ICONO_RES = "icono_res"
 
         // Tabla metas
         private const val TABLA_METAS = "metas"
         private const val COL_MET_ID = "id"
+        private const val COL_MET_CORREO_USR = "correo_usuario"
         private const val COL_MET_NOMBRE = "nombre"
         private const val COL_MET_OBJETIVO = "monto_objetivo"
         private const val COL_MET_ACTUAL = "monto_actual"
@@ -90,6 +97,7 @@ class DatabaseHelper(context: Context) :
         val crearGastos = """
             CREATE TABLE $TABLA_GASTOS (
                 $COL_GAS_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_GAS_CORREO_USR TEXT DEFAULT '',
                 $COL_GAS_MONTO REAL NOT NULL,
                 $COL_GAS_FECHA TEXT NOT NULL,
                 $COL_GAS_CATEGORIA TEXT NOT NULL,
@@ -100,17 +108,22 @@ class DatabaseHelper(context: Context) :
 
         val crearCategorias = """
             CREATE TABLE $TABLA_CATEGORIAS (
-                $COL_CAT_NOMBRE TEXT PRIMARY KEY,
-                $COL_CAT_ICONO_RES INTEGER NOT NULL
+                $COL_CAT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_CAT_CORREO_USR TEXT NOT NULL DEFAULT '',
+                $COL_CAT_NOMBRE TEXT NOT NULL,
+                $COL_CAT_ICONO_RES INTEGER NOT NULL,
+                UNIQUE($COL_CAT_NOMBRE, $COL_CAT_CORREO_USR)
             )
         """.trimIndent()
 
         val crearMetas = """
             CREATE TABLE $TABLA_METAS (
                 $COL_MET_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COL_MET_NOMBRE TEXT NOT NULL UNIQUE,
+                $COL_MET_CORREO_USR TEXT NOT NULL DEFAULT '',
+                $COL_MET_NOMBRE TEXT NOT NULL,
                 $COL_MET_OBJETIVO REAL NOT NULL,
-                $COL_MET_ACTUAL REAL DEFAULT 0.0
+                $COL_MET_ACTUAL REAL DEFAULT 0.0,
+                UNIQUE($COL_MET_NOMBRE, $COL_MET_CORREO_USR)
             )
         """.trimIndent()
 
@@ -119,20 +132,19 @@ class DatabaseHelper(context: Context) :
         db.execSQL(crearGastos)
         db.execSQL(crearCategorias)
         db.execSQL(crearMetas)
-
-        insertarCategoriasIniciales(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS $TABLA_INGRESOS")
         db.execSQL("DROP TABLE IF EXISTS $TABLA_GASTOS")
-        db.execSQL("DROP TABLE IF EXISTS $TABLA_METAS")
         db.execSQL("DROP TABLE IF EXISTS $TABLA_CATEGORIAS")
+        db.execSQL("DROP TABLE IF EXISTS $TABLA_METAS")
         db.execSQL("DROP TABLE IF EXISTS $TABLA_USUARIOS")
         onCreate(db)
     }
 
-    private fun insertarCategoriasIniciales(db: SQLiteDatabase) {
+    private fun insertarCategoriasInicialesParaUsuario(db: SQLiteDatabase, correoUsuario: String) {
+        val correoNormalizado = correoUsuario.lowercase().trim()
         val iniciales = listOf(
             Categoria("Comida", R.drawable.ic_cp_comida),
             Categoria("Hogar", R.drawable.ic_cp_hogar),
@@ -143,6 +155,7 @@ class DatabaseHelper(context: Context) :
         )
         iniciales.forEach { cat ->
             val values = ContentValues().apply {
+                put(COL_CAT_CORREO_USR, correoNormalizado)
                 put(COL_CAT_NOMBRE, cat.nombre)
                 put(COL_CAT_ICONO_RES, cat.iconoRes)
             }
@@ -154,16 +167,21 @@ class DatabaseHelper(context: Context) :
 
     fun insertarUsuario(usuario: Usuario): Long {
         val db = writableDatabase
+        val correoNormalizado = usuario.correo.lowercase().trim()
         val values = ContentValues().apply {
             put(COL_USR_NOMBRE, usuario.nombre.trim())
-            put(COL_USR_CORREO, usuario.correo.lowercase().trim())
+            put(COL_USR_CORREO, correoNormalizado)
             put(COL_USR_CONTRASENA, usuario.contrasena)
             put(COL_USR_HASH, usuario.contrasenaHash)
             put(COL_USR_TRABAJA, if (usuario.trabaja) 1 else 0)
             put(COL_USR_INGRESO_INICIAL, usuario.ingresoInicial)
             put(COL_USR_SESION_ACTIVA, if (usuario.sesionActiva) 1 else 0)
         }
-        return db.insertWithOnConflict(TABLA_USUARIOS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        val resultado = db.insertWithOnConflict(TABLA_USUARIOS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        if (resultado != -1L) {
+            insertarCategoriasInicialesParaUsuario(db, correoNormalizado)
+        }
+        return resultado
     }
 
     fun obtenerUsuarioPorCorreo(correo: String): Usuario? {
@@ -217,6 +235,33 @@ class DatabaseHelper(context: Context) :
                     TABLA_INGRESOS,
                     valoresIngresos,
                     "$COL_ING_CORREO_USR = ?",
+                    arrayOf(correoActual)
+                )
+                val valoresGastos = ContentValues().apply {
+                    put(COL_GAS_CORREO_USR, correoNuevo)
+                }
+                db.update(
+                    TABLA_GASTOS,
+                    valoresGastos,
+                    "$COL_GAS_CORREO_USR = ?",
+                    arrayOf(correoActual)
+                )
+                val valoresCategorias = ContentValues().apply {
+                    put(COL_CAT_CORREO_USR, correoNuevo)
+                }
+                db.update(
+                    TABLA_CATEGORIAS,
+                    valoresCategorias,
+                    "$COL_CAT_CORREO_USR = ?",
+                    arrayOf(correoActual)
+                )
+                val valoresMetas = ContentValues().apply {
+                    put(COL_MET_CORREO_USR, correoNuevo)
+                }
+                db.update(
+                    TABLA_METAS,
+                    valoresMetas,
+                    "$COL_MET_CORREO_USR = ?",
                     arrayOf(correoActual)
                 )
             }
@@ -372,9 +417,10 @@ class DatabaseHelper(context: Context) :
 
     // ---------------- GASTOS ----------------
 
-    fun insertarGasto(gasto: Gasto): Long {
+    fun insertarGasto(gasto: Gasto, correoUsuario: String = ""): Long {
         val db = writableDatabase
         val values = ContentValues().apply {
+            put(COL_GAS_CORREO_USR, correoUsuario.lowercase().trim())
             put(COL_GAS_MONTO, gasto.monto)
             put(COL_GAS_FECHA, gasto.fecha.trim())
             put(COL_GAS_CATEGORIA, gasto.categoria.trim())
@@ -384,7 +430,40 @@ class DatabaseHelper(context: Context) :
         return db.insert(TABLA_GASTOS, null, values)
     }
 
+    fun obtenerGastosPorUsuario(correoUsuario: String): List<Gasto> {
+        val lista = mutableListOf<Gasto>()
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLA_GASTOS,
+            null,
+            "$COL_GAS_CORREO_USR = ?",
+            arrayOf(correoUsuario.lowercase().trim()),
+            null,
+            null,
+            "$COL_GAS_ID DESC"
+        )
+        cursor.use {
+            while (it.moveToNext()) {
+                lista.add(
+                    Gasto(
+                        id = it.getInt(it.getColumnIndexOrThrow(COL_GAS_ID)),
+                        monto = it.getDouble(it.getColumnIndexOrThrow(COL_GAS_MONTO)),
+                        fecha = it.getString(it.getColumnIndexOrThrow(COL_GAS_FECHA)),
+                        categoria = it.getString(it.getColumnIndexOrThrow(COL_GAS_CATEGORIA)),
+                        metodo = it.getString(it.getColumnIndexOrThrow(COL_GAS_METODO)),
+                        descripcion = it.getString(it.getColumnIndexOrThrow(COL_GAS_DESCRIPCION))
+                    )
+                )
+            }
+        }
+        return lista
+    }
+
     fun obtenerGastos(): List<Gasto> {
+        val usuarioActivo = obtenerUsuarioConSesionActiva()
+        if (usuarioActivo != null) {
+            return obtenerGastosPorUsuario(usuarioActivo.correo)
+        }
         val lista = mutableListOf<Gasto>()
         val db = readableDatabase
         val cursor = db.query(
@@ -415,16 +494,54 @@ class DatabaseHelper(context: Context) :
 
     // ---------------- CATEGORIAS ----------------
 
-    fun insertarCategoria(categoria: Categoria): Long {
+    fun insertarCategoria(categoria: Categoria, correoUsuario: String = ""): Long {
         val db = writableDatabase
+        val correoFinal = correoUsuario.lowercase().trim().ifBlank {
+            obtenerUsuarioConSesionActiva()?.correo?.lowercase()?.trim().orEmpty()
+        }
         val values = ContentValues().apply {
+            put(COL_CAT_CORREO_USR, correoFinal)
             put(COL_CAT_NOMBRE, categoria.nombre.trim())
             put(COL_CAT_ICONO_RES, categoria.iconoRes)
         }
         return db.insertWithOnConflict(TABLA_CATEGORIAS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
+    fun obtenerCategoriasPorUsuario(correoUsuario: String): List<Categoria> {
+        val correoNormalizado = correoUsuario.lowercase().trim()
+        val lista = mutableListOf<Categoria>()
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLA_CATEGORIAS,
+            null,
+            "$COL_CAT_CORREO_USR = ?",
+            arrayOf(correoNormalizado),
+            null,
+            null,
+            "$COL_CAT_ID ASC"
+        )
+        cursor.use {
+            while (it.moveToNext()) {
+                lista.add(
+                    Categoria(
+                        nombre = it.getString(it.getColumnIndexOrThrow(COL_CAT_NOMBRE)),
+                        iconoRes = it.getInt(it.getColumnIndexOrThrow(COL_CAT_ICONO_RES))
+                    )
+                )
+            }
+        }
+        if (lista.isEmpty() && correoNormalizado.isNotBlank()) {
+            insertarCategoriasInicialesParaUsuario(db, correoNormalizado)
+            return obtenerCategoriasPorUsuario(correoNormalizado)
+        }
+        return lista
+    }
+
     fun obtenerCategorias(): List<Categoria> {
+        val usuarioActivo = obtenerUsuarioConSesionActiva()
+        if (usuarioActivo != null) {
+            return obtenerCategoriasPorUsuario(usuarioActivo.correo)
+        }
         val lista = mutableListOf<Categoria>()
         val db = readableDatabase
         val cursor = db.query(
@@ -434,7 +551,7 @@ class DatabaseHelper(context: Context) :
             null,
             null,
             null,
-            null
+            "$COL_CAT_ID ASC"
         )
         cursor.use {
             while (it.moveToNext()) {
@@ -451,14 +568,18 @@ class DatabaseHelper(context: Context) :
 
     // ---------------- METAS ----------------
 
-    fun insertarMeta(meta: Meta): Long {
+    fun insertarMeta(meta: Meta, correoUsuario: String = ""): Long {
         val db = writableDatabase
+        val correoFinal = correoUsuario.lowercase().trim().ifBlank {
+            obtenerUsuarioConSesionActiva()?.correo?.lowercase()?.trim().orEmpty()
+        }
         val values = ContentValues().apply {
+            put(COL_MET_CORREO_USR, correoFinal)
             put(COL_MET_NOMBRE, meta.nombre.trim())
             put(COL_MET_OBJETIVO, meta.montoObjetivo)
             put(COL_MET_ACTUAL, meta.montoActual)
         }
-        return db.insert(TABLA_METAS, null, values)
+        return db.insertWithOnConflict(TABLA_METAS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
     fun actualizarMeta(meta: Meta): Int {
@@ -476,7 +597,38 @@ class DatabaseHelper(context: Context) :
         )
     }
 
+    fun obtenerMetasPorUsuario(correoUsuario: String): List<Meta> {
+        val lista = mutableListOf<Meta>()
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLA_METAS,
+            null,
+            "$COL_MET_CORREO_USR = ?",
+            arrayOf(correoUsuario.lowercase().trim()),
+            null,
+            null,
+            "$COL_MET_ID ASC"
+        )
+        cursor.use {
+            while (it.moveToNext()) {
+                lista.add(
+                    Meta(
+                        id = it.getInt(it.getColumnIndexOrThrow(COL_MET_ID)),
+                        nombre = it.getString(it.getColumnIndexOrThrow(COL_MET_NOMBRE)),
+                        montoObjetivo = it.getDouble(it.getColumnIndexOrThrow(COL_MET_OBJETIVO)),
+                        montoActual = it.getDouble(it.getColumnIndexOrThrow(COL_MET_ACTUAL))
+                    )
+                )
+            }
+        }
+        return lista
+    }
+
     fun obtenerMetas(): List<Meta> {
+        val usuarioActivo = obtenerUsuarioConSesionActiva()
+        if (usuarioActivo != null) {
+            return obtenerMetasPorUsuario(usuarioActivo.correo)
+        }
         val lista = mutableListOf<Meta>()
         val db = readableDatabase
         val cursor = db.query(

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de metas financieras de ahorro -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,6 +12,7 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <!-- Barra superior -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -45,6 +47,7 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <!-- Contador de metas activas -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -75,12 +78,14 @@
                 android:textSize="11sp" />
         </RelativeLayout>
 
+        <!-- Lista dinámica donde se agregan las tarjetas de metas -->
         <LinearLayout
             android:id="@+id/llMetas"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
+        <!-- Sección para crear una nueva meta o agregar abonos -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -174,9 +179,11 @@
             android:layout_weight="1"
             android:minHeight="32dp" />
 
+        <!-- Botones para abonar dinero o crear una nueva meta -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <Button
@@ -186,6 +193,7 @@
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_meta_boton_secundario"
+                android:gravity="center"
                 android:stateListAnimator="@null"
                 android:text="Agregar monto"
                 android:textAllCaps="false"
@@ -199,11 +207,13 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1.2"
                 android:background="@drawable/bg_meta_boton_primario"
+                android:gravity="center"
                 android:stateListAnimator="@null"
                 android:text="Crear nueva"
                 android:textAllCaps="false"
                 android:textColor="@color/meta_blanco"
                 android:textSize="15sp" />
         </LinearLayout>
+
     </LinearLayout>
 </ScrollView>

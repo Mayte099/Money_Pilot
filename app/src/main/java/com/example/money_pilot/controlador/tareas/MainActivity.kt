@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.util.Patterns
 import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
@@ -16,63 +15,55 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import com.example.money_pilot.R
-import com.example.money_pilot.bd.DatabaseHelper
+import com.example.money_pilot.controlador.autenticacion.ControladorIngreso
+import com.example.money_pilot.controlador.autenticacion.ControladorLogin
+import com.example.money_pilot.controlador.autenticacion.controladorcrearcuenta
 import com.example.money_pilot.modelo.AppDatosCompartidos
-import com.example.money_pilot.modelo.entity.Ingreso
-import com.example.money_pilot.modelo.entity.Usuario
 import com.github.mikephil.charting.charts.PieChart
 import com.github.mikephil.charting.data.PieData
 import com.github.mikephil.charting.data.PieDataSet
 import com.github.mikephil.charting.data.PieEntry
-import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private lateinit var dbHelper: DatabaseHelper
+    private val controladorLogin = ControladorLogin()
+    private val controladorCrearCuenta = controladorcrearcuenta()
+    private val controladorIngreso = ControladorIngreso()
 
     private var correoUsuarioActual: String = ""
     private var nombreUsuarioActual: String = "Usuario"
-
-    private var enDashboard = false
-    private var mesSeleccionado = Calendar.getInstance().get(Calendar.MONTH)
-    private val anioSeleccionado = Calendar.getInstance().get(Calendar.YEAR)
+    private var esVistaDashboard: Boolean = false
+    private var mesSeleccionadoIndex: Int = Calendar.getInstance().get(Calendar.MONTH)
+    private var anioSeleccionado: Int = Calendar.getInstance().get(Calendar.YEAR)
 
     private val localeEs = Locale.forLanguageTag("es-ES")
-
-    private val nombresMeses = arrayOf(
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-    )
-
-    private val coloresDona = listOf(
-        Color.parseColor("#8B263E"),
-        Color.parseColor("#E57373"),
-        Color.parseColor("#FFB74D"),
-        Color.parseColor("#D88C9A"),
-        Color.parseColor("#F9D8DE")
-    )
+    private val formatoFecha = SimpleDateFormat("dd/MM/yyyy", Locale("es", "MX")).apply {
+        isLenient = false
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         Locale.setDefault(localeEs)
         val config = resources.configuration
         config.setLocale(localeEs)
-        createConfigurationContext(config)
 
-        dbHelper = DatabaseHelper(this)
         AppDatosCompartidos.iniciar(this)
 
-        val usuarioActivo = dbHelper.obtenerUsuarioConSesionActiva()
-        if (usuarioActivo != null && establecerSesion(usuarioActivo.correo)) {
+        val usuarioActivo = AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()
+        if (usuarioActivo != null) {
+            correoUsuarioActual = usuarioActivo.correo.lowercase().trim()
+            nombreUsuarioActual = usuarioActivo.nombre.ifBlank { "Usuario" }
+            AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
+            AppDatosCompartidos.actualizarContrasena(usuarioActivo.contrasenaHash)
             cargarVistaDashboard(nombreUsuarioActual)
         } else {
             cargarVistaLogin()
@@ -81,80 +72,21 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (correoUsuarioActual.isBlank()) return
-
-        val usuarioActivo = dbHelper.obtenerUsuarioConSesionActiva()
-        if (usuarioActivo == null) {
-            correoUsuarioActual = ""
-            nombreUsuarioActual = "Usuario"
-            cargarVistaLogin()
-            return
+        val usuarioActivo = AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()
+        if (usuarioActivo != null) {
+            correoUsuarioActual = usuarioActivo.correo.lowercase().trim()
+            nombreUsuarioActual = usuarioActivo.nombre.ifBlank { "Usuario" }
         }
-
-        correoUsuarioActual = usuarioActivo.correo.lowercase().trim()
-        nombreUsuarioActual = usuarioActivo.nombre.ifBlank {
-            correoUsuarioActual.substringBefore("@")
-        }
-
-        if (enDashboard) {
-            actualizarDashboard()
+        if (esVistaDashboard && correoUsuarioActual.isNotBlank()) {
+            cargarVistaDashboard(nombreUsuarioActual)
         }
     }
 
-    private fun generarHash(texto: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8))
-        return bytes.joinToString("") { "%02x".format(it) }
-    }
-
-    private fun contrasenaValida(usuario: Usuario, ingresada: String): Boolean {
-        if (usuario.contrasenaHash.isNotEmpty()) {
-            return usuario.contrasenaHash == generarHash(ingresada)
-        }
-        return usuario.contrasena.isNotEmpty() && usuario.contrasena == ingresada
-    }
-
-    private fun establecerSesion(correo: String): Boolean {
-        var usuario = dbHelper.obtenerUsuarioPorCorreo(correo) ?: return false
-
-        if (usuario.contrasenaHash.isEmpty() && usuario.contrasena.isNotEmpty()) {
-            dbHelper.actualizarContrasenaHash(usuario.correo, generarHash(usuario.contrasena))
-            usuario = dbHelper.obtenerUsuarioPorCorreo(correo) ?: return false
-        }
-
-        correoUsuarioActual = usuario.correo.lowercase().trim()
-        nombreUsuarioActual = usuario.nombre.ifBlank {
-            correoUsuarioActual.substringBefore("@")
-        }
-
-        AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
-        AppDatosCompartidos.actualizarContrasena(usuario.contrasenaHash)
-        return true
-    }
-
-    private fun dentroDelMes(fecha: String): Boolean {
-        val formato = SimpleDateFormat("dd/MM/yyyy", localeEs)
-        formato.isLenient = false
-        return try {
-            val date = formato.parse(fecha.trim()) ?: return false
-            val cal = Calendar.getInstance()
-            cal.time = date
-            cal.get(Calendar.YEAR) == anioSeleccionado && cal.get(Calendar.MONTH) == mesSeleccionado
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    private fun dinero(valor: Double): String {
-        return String.format(Locale.US, "\$%,.2f", valor)
-    }
-
-    private fun dp(valor: Int): Int {
-        return (valor * resources.displayMetrics.density).toInt()
-    }
-
-    // 1. PANTALLA: LOGIN (valida correo y contraseña directo en SQLite)
+    // ==========================================
+    // 1. PANTALLA: LOGIN (INICIO DE SESIÓN)
+    // ==========================================
     private fun cargarVistaLogin() {
-        enDashboard = false
+        esVistaDashboard = false
         setContentView(R.layout.login)
 
         val etUsuario = findViewById<EditText>(R.id.etUsuario)
@@ -163,36 +95,26 @@ class MainActivity : Activity() {
         val tvCrearCuenta = findViewById<TextView>(R.id.tvCrearCuenta)
 
         btnIniciarSesion?.setOnClickListener {
-            val correoIngresado = etUsuario?.text?.toString()?.lowercase()?.trim() ?: ""
-            val contrasenaIngresada = etContrasena?.text?.toString() ?: ""
+            val usuario = etUsuario?.text?.toString() ?: ""
+            val contrasena = etContrasena?.text?.toString() ?: ""
 
-            if (correoIngresado.isBlank() || contrasenaIngresada.isBlank()) {
-                Toast.makeText(this, "Ingresa tu correo y contraseña", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
+            val mensajeError = controladorLogin.validarCampos(usuario, contrasena)
+
+            if (mensajeError == null) {
+                correoUsuarioActual = usuario.lowercase().trim()
+                val usuarioObj = controladorcrearcuenta.obtenerUsuario(correoUsuarioActual)
+                nombreUsuarioActual = usuarioObj?.nombre?.takeIf { it.isNotBlank() }
+                    ?: if (correoUsuarioActual.contains("@")) correoUsuarioActual.substringBefore("@")
+                    else correoUsuarioActual
+
+                mesSeleccionadoIndex = Calendar.getInstance().get(Calendar.MONTH)
+                anioSeleccionado = Calendar.getInstance().get(Calendar.YEAR)
+
+                Toast.makeText(this, "¡Bienvenido, $nombreUsuarioActual!", Toast.LENGTH_SHORT).show()
+                cargarVistaDashboard(nombreUsuarioActual)
+            } else {
+                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
             }
-
-            val usuarioBd = dbHelper.obtenerUsuarioPorCorreo(correoIngresado)
-
-            if (usuarioBd == null) {
-                Toast.makeText(
-                    this,
-                    "Ese correo no está registrado en la base de datos",
-                    Toast.LENGTH_LONG
-                ).show()
-                return@setOnClickListener
-            }
-
-            if (!contrasenaValida(usuarioBd, contrasenaIngresada)) {
-                Toast.makeText(this, "Contraseña incorrecta", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            dbHelper.cerrarTodasLasSesiones()
-            dbHelper.actualizarSesion(usuarioBd.correo, true)
-            establecerSesion(usuarioBd.correo)
-
-            Toast.makeText(this, "¡Bienvenido, $nombreUsuarioActual!", Toast.LENGTH_SHORT).show()
-            cargarVistaDashboard(nombreUsuarioActual)
         }
 
         tvCrearCuenta?.setOnClickListener {
@@ -200,9 +122,11 @@ class MainActivity : Activity() {
         }
     }
 
-    // 2. PANTALLA: CREAR CUENTA (guarda el correo y datos del usuario en SQLite)
+    // ==========================================
+    // 2. PANTALLA: CREAR CUENTA (REGISTRO)
+    // ==========================================
     private fun cargarVistaCrearCuenta() {
-        enDashboard = false
+        esVistaDashboard = false
         setContentView(R.layout.crearcuenta)
 
         val etNombre = findViewById<EditText>(R.id.etNombreCompleto)
@@ -212,114 +136,139 @@ class MainActivity : Activity() {
         val cbTrabaja = findViewById<CheckBox>(R.id.cbTrabaja)
         val etIngresoInicial = findViewById<EditText>(R.id.etIngresoInicial)
         val btnCrearMiCuenta = findViewById<Button>(R.id.btnCrearMiCuenta)
+        val tvVolverLogin = findViewById<TextView>(R.id.tvVolverLogin)
 
         btnCrearMiCuenta?.setOnClickListener {
-            val nombre = etNombre?.text?.toString()?.trim() ?: ""
-            val correo = etCorreo?.text?.toString()?.lowercase()?.trim() ?: ""
+            val nombre = etNombre?.text?.toString() ?: ""
+            val correo = etCorreo?.text?.toString() ?: ""
             val pass = etPassword?.text?.toString() ?: ""
             val confirmPass = etConfirmPassword?.text?.toString() ?: ""
             val trabaja = cbTrabaja?.isChecked == true
-            val ingreso = etIngresoInicial?.text?.toString()?.trim()?.replace(',', '.') ?: "0"
+            val ingreso = etIngresoInicial?.text?.toString() ?: "0"
 
-            if (nombre.isBlank() || correo.isBlank() || pass.isBlank()) {
-                Toast.makeText(this, "Completa nombre, correo y contraseña", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            if (!Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
-                Toast.makeText(this, "Escribe un correo electrónico válido", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            if (pass.length < 8) {
-                Toast.makeText(
-                    this,
-                    "La contraseña debe tener al menos 8 caracteres",
-                    Toast.LENGTH_LONG
-                ).show()
-                return@setOnClickListener
-            }
-
-            if (pass != confirmPass) {
-                Toast.makeText(this, "Las contraseñas no coinciden", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            val ingresoInicial = if (ingreso.isBlank()) 0.0 else ingreso.toDoubleOrNull()
-            if (ingresoInicial == null || ingresoInicial.isNaN() || ingresoInicial.isInfinite() || ingresoInicial < 0.0) {
-                Toast.makeText(this, "El ingreso inicial no es válido", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            if (dbHelper.obtenerUsuarioPorCorreo(correo) != null) {
-                Toast.makeText(this, "Ese correo ya está registrado", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            dbHelper.cerrarTodasLasSesiones()
-
-            val usuarioEntidad = Usuario(
-                nombre = nombre,
-                correo = correo,
-                contrasena = "",
-                contrasenaHash = generarHash(pass),
-                trabaja = trabaja,
-                ingresoInicial = ingresoInicial,
-                sesionActiva = true
+            val mensajeError = controladorCrearCuenta.registrarUsuario(
+                nombre, correo, pass, confirmPass, trabaja, ingreso
             )
 
-            val resultadoBd = dbHelper.insertarUsuario(usuarioEntidad)
-            if (resultadoBd == -1L) {
-                Toast.makeText(
-                    this,
-                    "No se pudo guardar el correo en la base de datos",
-                    Toast.LENGTH_LONG
-                ).show()
-                return@setOnClickListener
+            if (mensajeError == null) {
+                correoUsuarioActual = correo.lowercase().trim()
+                nombreUsuarioActual = nombre.trim()
+                mesSeleccionadoIndex = Calendar.getInstance().get(Calendar.MONTH)
+                anioSeleccionado = Calendar.getInstance().get(Calendar.YEAR)
+
+                Toast.makeText(this, "Cuenta creada exitosamente", Toast.LENGTH_SHORT).show()
+                cargarVistaDashboard(nombreUsuarioActual)
+            } else {
+                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
             }
+        }
 
-            establecerSesion(correo)
-
-            Toast.makeText(this, "Cuenta creada y guardada en la base de datos", Toast.LENGTH_SHORT).show()
-            cargarVistaDashboard(nombreUsuarioActual)
+        tvVolverLogin?.setOnClickListener {
+            cargarVistaLogin()
         }
     }
 
-    // 3. PANTALLA: DASHBOARD
+    // ==========================================
+    // 3. PANTALLA: DASHBOARD (INICIO PRINCIPAL)
+    // ==========================================
     private fun cargarVistaDashboard(nombreUsuario: String) {
-        enDashboard = true
+        esVistaDashboard = true
         setContentView(R.layout.dashboard)
 
         val btnMenuLateral = findViewById<ImageButton>(R.id.btnMenuLateral)
         val spMeses = findViewById<Spinner>(R.id.spMeses)
+        val tvSubtituloMes = findViewById<TextView>(R.id.tvSubtituloMes)
+        val tvTituloGrafica = findViewById<TextView>(R.id.tvTituloGrafica)
+        val tvIngresoEstimado = findViewById<TextView>(R.id.tvIngresoEstimado)
+
         val cardGastos = findViewById<LinearLayout>(R.id.cardGastos)
         val cardSaldo = findViewById<LinearLayout>(R.id.cardSaldo)
         val cardIngresos = findViewById<LinearLayout>(R.id.cardIngresos)
-        val chart = findViewById<PieChart>(R.id.chartDashboard)
 
-        chart.description.isEnabled = false
-        chart.legend.isEnabled = false
-        chart.setDrawEntryLabels(false)
-        chart.isDrawHoleEnabled = true
-        chart.holeRadius = 65f
-        chart.transparentCircleRadius = 0f
-        chart.setHoleColor(Color.TRANSPARENT)
-        chart.setTouchEnabled(false)
-        chart.setNoDataText("")
+        val tvMontoGastos = findViewById<TextView>(R.id.tvMontoGastos)
+        val tvMontoIngresos = findViewById<TextView>(R.id.tvMontoIngresos)
+        val tvMontoSaldo = findViewById<TextView>(R.id.tvMontoSaldo)
+
+        val chartDashboard = findViewById<PieChart>(R.id.chartDashboard)
+        val tvCentroDona = findViewById<TextView>(R.id.tvCentroDona)
+        val llLeyendaDashboard = findViewById<LinearLayout>(R.id.llLeyendaDashboard)
+
+        configurarGraficaDashboard(chartDashboard)
+
+        val usuarioBd = if (correoUsuarioActual.isNotBlank()) {
+            AppDatosCompartidos.db.obtenerUsuarioPorCorreo(correoUsuarioActual)
+        } else {
+            AppDatosCompartidos.db.obtenerUsuarioConSesionActiva()
+        }
+        val ingresoEstimado = usuarioBd?.ingresoInicial ?: 0.0
+        tvIngresoEstimado?.text = if (ingresoEstimado > 0.0) {
+            "Ingreso mensual estimado: " + String.format(localeEs, "$%.2f", ingresoEstimado)
+        } else {
+            "Sin ingreso mensual estimado"
+        }
 
         btnMenuLateral?.setOnClickListener {
             cargarVistaMenuLateral()
         }
 
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, nombresMeses)
+        val meses = arrayOf(
+            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        )
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, meses)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spMeses?.adapter = adapter
-        spMeses?.setSelection(mesSeleccionado, false)
+
+        if (mesSeleccionadoIndex !in meses.indices) {
+            mesSeleccionadoIndex = Calendar.getInstance().get(Calendar.MONTH)
+        }
+        spMeses?.setSelection(mesSeleccionadoIndex, false)
+
+        var saldoActualMes = 0.0
+
+        fun refrescarMes(mesIdx: Int) {
+            mesSeleccionadoIndex = mesIdx
+            val mesNombre = meses[mesIdx]
+            tvSubtituloMes?.text = mesNombre
+            tvTituloGrafica?.text = "Gastos de ${mesNombre.lowercase(localeEs)}"
+
+            val correoConsulta = correoUsuarioActual.ifBlank {
+                usuarioBd?.correo.orEmpty()
+            }
+
+            val ingresosMes = if (correoConsulta.isNotBlank()) {
+                AppDatosCompartidos.db.obtenerIngresosPorUsuario(correoConsulta).filter {
+                    perteneceAlPeriodo(it.fecha, anioSeleccionado, mesIdx)
+                }.sumOf { it.monto }
+            } else {
+                0.0
+            }
+
+            val gastosMesLista = if (correoConsulta.isNotBlank()) {
+                AppDatosCompartidos.db.obtenerGastosPorUsuario(correoConsulta).filter {
+                    perteneceAlPeriodo(it.fecha, anioSeleccionado, mesIdx)
+                }
+            } else {
+                emptyList()
+            }
+
+            val totalGastosMes = gastosMesLista.sumOf { it.monto }
+            val totalIngresosMes = ingresosMes + ingresoEstimado
+            saldoActualMes = totalIngresosMes - totalGastosMes
+
+            tvMontoIngresos?.text = String.format(localeEs, "$%.2f", totalIngresosMes)
+            tvMontoGastos?.text = String.format(localeEs, "$%.2f", totalGastosMes)
+            tvMontoSaldo?.text = String.format(localeEs, "$%.2f", saldoActualMes)
+            tvCentroDona?.text = String.format(localeEs, "$%.2f", totalGastosMes)
+
+            actualizarGraficaDashboard(chartDashboard, llLeyendaDashboard, gastosMesLista, totalGastosMes)
+        }
+
+        refrescarMes(mesSeleccionadoIndex)
 
         spMeses?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                mesSeleccionado = position
-                actualizarDashboard()
+                refrescarMes(position)
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -330,10 +279,10 @@ class MainActivity : Activity() {
         }
 
         cardSaldo?.setOnClickListener {
-            val saldo = calcularSaldo()
             Toast.makeText(
                 this,
-                "Saldo disponible de $nombreUsuario: ${dinero(saldo)}",
+                "Saldo de $nombreUsuario (${meses[mesSeleccionadoIndex]}): $" +
+                        String.format(localeEs, "%.2f", saldoActualMes),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -341,117 +290,112 @@ class MainActivity : Activity() {
         cardIngresos?.setOnClickListener {
             cargarVistaRegistrarIngreso()
         }
-
-        actualizarDashboard()
     }
 
-    private fun calcularSaldo(): Double {
-        val ingresoInicial = dbHelper.obtenerUsuarioPorCorreo(correoUsuarioActual)?.ingresoInicial ?: 0.0
-        val totalIngresos = dbHelper.obtenerTotalIngresos(correoUsuarioActual)
-        val totalGastos = dbHelper.obtenerGastos().sumOf { it.monto }
-        return ingresoInicial + totalIngresos - totalGastos
+    private fun perteneceAlPeriodo(fechaTexto: String, anio: Int, mesIdx: Int): Boolean {
+        return try {
+            val fecha = formatoFecha.parse(fechaTexto.trim()) ?: return false
+            val cal = Calendar.getInstance().apply { time = fecha }
+            cal.get(Calendar.YEAR) == anio && cal.get(Calendar.MONTH) == mesIdx
+        } catch (_: Exception) {
+            false
+        }
     }
 
-    private fun actualizarDashboard() {
-        val tvSubtituloMes = findViewById<TextView>(R.id.tvSubtituloMes) ?: return
-        val tvTituloGrafica = findViewById<TextView>(R.id.tvTituloGrafica) ?: return
-        val tvMontoGastos = findViewById<TextView>(R.id.tvMontoGastos) ?: return
-        val tvMontoSaldo = findViewById<TextView>(R.id.tvMontoSaldo) ?: return
-        val tvMontoIngresos = findViewById<TextView>(R.id.tvMontoIngresos) ?: return
-        val tvCentroDona = findViewById<TextView>(R.id.tvCentroDona) ?: return
-        val llLeyenda = findViewById<LinearLayout>(R.id.llLeyendaDashboard) ?: return
-        val chart = findViewById<PieChart>(R.id.chartDashboard) ?: return
+    private fun configurarGraficaDashboard(chart: PieChart?) {
+        chart ?: return
+        chart.description.isEnabled = false
+        chart.legend.isEnabled = false
+        chart.setDrawEntryLabels(false)
+        chart.isDrawHoleEnabled = true
+        chart.holeRadius = 68f
+        chart.transparentCircleRadius = 0f
+        chart.setHoleColor(Color.TRANSPARENT)
+        chart.setTouchEnabled(false)
+        chart.setNoDataText("")
+        chart.setExtraOffsets(4f, 4f, 4f, 4f)
+    }
 
-        val nombreMes = nombresMeses[mesSeleccionado]
-        tvSubtituloMes.text = nombreMes
-        tvTituloGrafica.text = "Gastos de ${nombreMes.lowercase(localeEs)}"
+    private fun actualizarGraficaDashboard(
+        chart: PieChart?,
+        leyenda: LinearLayout?,
+        gastosMes: List<com.example.money_pilot.modelo.entity.Gasto>,
+        totalGastosMes: Double
+    ) {
+        chart ?: return
+        val paleta = listOf(
+            getColor(R.color.an_vino),
+            getColor(R.color.an_cereza),
+            getColor(R.color.an_rosa_medio),
+            getColor(R.color.an_rosa_claro)
+        )
 
-        val gastosMes = dbHelper.obtenerGastos().filter { dentroDelMes(it.fecha) }
-        val ingresosMes = dbHelper.obtenerIngresosPorUsuario(correoUsuarioActual)
-            .filter { dentroDelMes(it.fecha) }
-
-        val totalGastosMes = gastosMes.sumOf { it.monto }
-        val totalIngresosMes = ingresosMes.sumOf { it.monto }
-
-        tvMontoGastos.text = dinero(totalGastosMes)
-        tvMontoIngresos.text = dinero(totalIngresosMes)
-        tvMontoSaldo.text = dinero(calcularSaldo())
-        tvCentroDona.text = dinero(totalGastosMes)
-
-        val porCategoria = gastosMes
-            .groupBy { it.categoria.trim() }
-            .map { (nombre, lista) -> nombre to lista.sumOf { it.monto } }
+        val agrupados = gastosMes
+            .groupBy { it.categoria.trim().ifBlank { "Otros" } }
+            .map { (cat, lista) -> cat to lista.sumOf { it.monto } }
             .sortedByDescending { it.second }
 
         val entradas = mutableListOf<PieEntry>()
         val colores = mutableListOf<Int>()
 
-        if (porCategoria.isEmpty()) {
+        if (agrupados.isEmpty() || totalGastosMes <= 0.0) {
             entradas.add(PieEntry(1f))
-            colores.add(Color.parseColor("#E5E7EB"))
+            colores.add(getColor(R.color.an_gris_vacio))
         } else {
-            porCategoria.forEachIndexed { indice, par ->
-                entradas.add(PieEntry(par.second.toFloat(), par.first))
-                colores.add(coloresDona[indice % coloresDona.size])
+            agrupados.forEachIndexed { idx, (cat, subtotal) ->
+                entradas.add(PieEntry(subtotal.toFloat(), cat))
+                colores.add(paleta[idx % paleta.size])
             }
         }
 
-        val conjunto = PieDataSet(entradas, "")
-        conjunto.colors = colores
-        conjunto.setDrawValues(false)
-        conjunto.sliceSpace = if (porCategoria.size > 1) 2f else 0f
+        val dataSet = PieDataSet(entradas, "")
+        dataSet.colors = colores
+        dataSet.setDrawValues(false)
+        dataSet.sliceSpace = if (agrupados.size > 1) 2f else 0f
 
-        chart.data = PieData(conjunto)
+        chart.data = PieData(dataSet)
         chart.highlightValues(null)
         chart.invalidate()
 
-        llLeyenda.removeAllViews()
-        if (porCategoria.isEmpty()) {
-            val vacio = TextView(this)
-            vacio.text = "Sin gastos este mes"
-            vacio.textSize = 13f
-            vacio.setTextColor(Color.parseColor("#666666"))
-            llLeyenda.addView(vacio)
-        } else {
-            porCategoria.forEachIndexed { indice, par ->
-                val porcentaje = Math.round((par.second / totalGastosMes * 100).toFloat())
-                llLeyenda.addView(
-                    crearFilaLeyenda(coloresDona[indice % coloresDona.size], "${par.first} ($porcentaje%)")
-                )
+        leyenda?.removeAllViews()
+        if (leyenda != null && agrupados.isNotEmpty() && totalGastosMes > 0.0) {
+            agrupados.forEachIndexed { idx, (cat, subtotal) ->
+                val pct = Math.round(((subtotal / totalGastosMes) * 100.0)).toInt()
+                val fila = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(3), 0, dp(3))
+                }
+                val punto = View(this).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(paleta[idx % paleta.size])
+                    }
+                }
+                fila.addView(punto, LinearLayout.LayoutParams(dp(10), dp(10)))
+
+                val etiqueta = TextView(this).apply {
+                    text = "$cat ($pct%)"
+                    textSize = 12f
+                    setTextColor(getColor(R.color.an_vino))
+                }
+                val params = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(8) }
+                fila.addView(etiqueta, params)
+                leyenda.addView(fila)
             }
         }
     }
 
-    private fun crearFilaLeyenda(color: Int, texto: String): View {
-        val fila = LinearLayout(this)
-        fila.orientation = LinearLayout.HORIZONTAL
-        fila.gravity = Gravity.CENTER_VERTICAL
-        fila.setPadding(0, dp(4), 0, dp(4))
+    private fun dp(valor: Int): Int = (valor * resources.displayMetrics.density).toInt()
 
-        val punto = View(this)
-        val fondo = GradientDrawable()
-        fondo.shape = GradientDrawable.OVAL
-        fondo.setColor(color)
-        punto.background = fondo
-        fila.addView(punto, LinearLayout.LayoutParams(dp(12), dp(12)))
-
-        val etiqueta = TextView(this)
-        etiqueta.text = texto
-        etiqueta.textSize = 13f
-        etiqueta.setTextColor(Color.parseColor("#333333"))
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        params.marginStart = dp(8)
-        fila.addView(etiqueta, params)
-
-        return fila
-    }
-
-    // 4. PANTALLA: MENÚ LATERAL
+    // ==========================================
+    // 4. PANTALLA: MENÚ LATERAL DE NAVEGACIÓN
+    // ==========================================
     private fun cargarVistaMenuLateral() {
-        enDashboard = false
+        esVistaDashboard = false
         setContentView(R.layout.menulateral)
 
         val btnCerrarMenu = findViewById<ImageButton>(R.id.btnCerrarMenu)
@@ -493,13 +437,12 @@ class MainActivity : Activity() {
         }
 
         optionCuenta?.setOnClickListener {
+            AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
             startActivity(Intent(this, PerfilActivity::class.java))
         }
 
         optionCerrarSesion?.setOnClickListener {
-            if (correoUsuarioActual.isNotBlank()) {
-                dbHelper.actualizarSesion(correoUsuarioActual, false)
-            }
+            AppDatosCompartidos.db.cerrarTodasLasSesiones()
             AppDatosCompartidos.cerrarSesion()
             correoUsuarioActual = ""
             nombreUsuarioActual = "Usuario"
@@ -508,38 +451,25 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun configurarSelectorIngreso(campo: EditText, accion: () -> Unit) {
-        campo.isFocusable = false
-        campo.isFocusableInTouchMode = false
-        campo.isCursorVisible = false
-        campo.isLongClickable = false
-        campo.setOnClickListener { accion() }
-    }
-
-    private fun mostrarListaIngreso(titulo: String, opciones: List<String>, destino: EditText) {
-        AlertDialog.Builder(this)
-            .setTitle(titulo)
-            .setItems(opciones.toTypedArray()) { _, indice ->
-                destino.setText(opciones[indice])
-            }
-            .show()
-    }
-
+    // ==========================================
     // 5. PANTALLA: REGISTRAR INGRESO
+    // ==========================================
     private fun cargarVistaRegistrarIngreso() {
-        enDashboard = false
+        esVistaDashboard = false
         setContentView(R.layout.ingreso)
 
-        val btnVolver = findViewById<ImageView>(R.id.btnVolverIngreso)
-        val btnPerfil = findViewById<ImageView>(R.id.btnPerfilIngreso)
-        val btnCategorias = findViewById<ImageView>(R.id.btnCategoriasIngreso)
-        val btnAnalisis = findViewById<ImageView>(R.id.btnAnalisisIngreso)
-        val btnMetas = findViewById<ImageView>(R.id.btnMetasIngreso)
+        val btnVolver = findViewById<View>(R.id.btnVolverIngreso)
+        val btnPerfil = findViewById<View>(R.id.btnPerfilIngreso)
+        val btnCategorias = findViewById<View>(R.id.btnCategoriasIngreso)
+        val btnAnalisis = findViewById<View>(R.id.btnAnalisisIngreso)
+        val btnMetas = findViewById<View>(R.id.btnMetasIngreso)
+
         val etMonto = findViewById<EditText>(R.id.etMontoIngreso)
-        val etCategoria = findViewById<EditText>(R.id.etCategoriaIngreso)
         val etFecha = findViewById<EditText>(R.id.etFechaIngreso)
+        val etCategoria = findViewById<EditText>(R.id.etCategoriaIngreso)
         val etMetodo = findViewById<EditText>(R.id.etMetodoIngreso)
         val etDescripcion = findViewById<EditText>(R.id.etDescripcionIngreso)
+
         val btnLimpiar = findViewById<Button>(R.id.btnLimpiarIngreso)
         val btnGuardar = findViewById<Button>(R.id.btnGuardarIngreso)
 
@@ -548,6 +478,7 @@ class MainActivity : Activity() {
         }
 
         btnPerfil?.setOnClickListener {
+            AppDatosCompartidos.actualizarPerfil(nombreUsuarioActual, correoUsuarioActual)
             startActivity(Intent(this, PerfilActivity::class.java))
         }
 
@@ -563,13 +494,33 @@ class MainActivity : Activity() {
             startActivity(Intent(this, MetasActivity::class.java))
         }
 
-        val categorias = listOf("Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
-        val metodos = listOf("Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
+        etCategoria?.isFocusable = false
+        etCategoria?.isClickable = true
+        etCategoria?.setOnClickListener {
+            val categorias = arrayOf("Sueldo", "Ventas", "Inversiones", "Regalo", "Otros")
+            AlertDialog.Builder(this)
+                .setTitle("Selecciona una categoría")
+                .setItems(categorias) { _, which ->
+                    etCategoria.setText(categorias[which])
+                }
+                .show()
+        }
 
-        configurarSelectorIngreso(etCategoria) { mostrarListaIngreso("Categoría", categorias, etCategoria) }
-        configurarSelectorIngreso(etMetodo) { mostrarListaIngreso("Método", metodos, etMetodo) }
+        etMetodo?.isFocusable = false
+        etMetodo?.isClickable = true
+        etMetodo?.setOnClickListener {
+            val metodos = arrayOf("Efectivo", "Tarjeta de Débito", "Tarjeta de Crédito", "Transferencia")
+            AlertDialog.Builder(this)
+                .setTitle("Selecciona un método")
+                .setItems(metodos) { _, which ->
+                    etMetodo.setText(metodos[which])
+                }
+                .show()
+        }
 
-        val calendar = Calendar.getInstance(localeEs)
+        etFecha?.isFocusable = false
+        etFecha?.isClickable = true
+        val calendar = Calendar.getInstance()
         val sdf = SimpleDateFormat("dd/MM/yyyy", localeEs)
         etFecha?.setText(sdf.format(calendar.time))
 
@@ -579,7 +530,7 @@ class MainActivity : Activity() {
             val day = calendar.get(Calendar.DAY_OF_MONTH)
 
             val dpd = DatePickerDialog(this, { _, selectedYear, selectedMonth, selectedDay ->
-                val calendarSelected = Calendar.getInstance(localeEs)
+                val calendarSelected = Calendar.getInstance()
                 calendarSelected.set(selectedYear, selectedMonth, selectedDay)
                 etFecha.setText(sdf.format(calendarSelected.time))
             }, year, month, day)
@@ -588,55 +539,31 @@ class MainActivity : Activity() {
         }
 
         btnLimpiar?.setOnClickListener {
-            etMonto?.text?.clear()
-            etCategoria?.text?.clear()
-            etMetodo?.text?.clear()
-            etDescripcion?.text?.clear()
-            etFecha?.setText(sdf.format(Calendar.getInstance(localeEs).time))
+            etMonto?.setText("")
+            etCategoria?.setText("")
+            etMetodo?.setText("")
+            etDescripcion?.setText("")
+            etFecha?.setText(sdf.format(calendar.time))
+            Toast.makeText(this, "Campos limpiados", Toast.LENGTH_SHORT).show()
         }
 
         btnGuardar?.setOnClickListener {
-            val montoStr = etMonto?.text?.toString()?.trim()?.replace(',', '.') ?: ""
-            val categoriaSel = etCategoria?.text?.toString()?.trim() ?: ""
-            val fechaSel = etFecha?.text?.toString()?.trim() ?: ""
-            val metodoSel = etMetodo?.text?.toString()?.trim() ?: ""
-            val descripcionStr = etDescripcion?.text?.toString()?.trim() ?: ""
+            val montoStr = etMonto?.text?.toString() ?: ""
+            val categoriaSel = etCategoria?.text?.toString() ?: ""
+            val fechaSel = etFecha?.text?.toString() ?: ""
+            val metodoSel = etMetodo?.text?.toString() ?: ""
+            val descripcionStr = etDescripcion?.text?.toString() ?: ""
 
-            val monto = montoStr.toDoubleOrNull()
-
-            val mensajeError = when {
-                correoUsuarioActual.isBlank() -> "No hay una sesión activa"
-                monto == null || monto.isNaN() || monto.isInfinite() || monto <= 0.0 -> "Ingresa un monto válido mayor a 0"
-                categoriaSel.isBlank() -> "Selecciona una categoría"
-                metodoSel.isBlank() -> "Selecciona un método"
-                fechaSel.isBlank() -> "La fecha es obligatoria"
-                else -> null
-            }
-
-            if (mensajeError != null || monto == null) {
-                Toast.makeText(this, mensajeError ?: "Datos inválidos", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            val resultado = dbHelper.insertarIngreso(
-                Ingreso(
-                    id = "",
-                    correoUsuario = correoUsuarioActual,
-                    monto = monto,
-                    categoria = categoriaSel,
-                    fecha = fechaSel,
-                    metodo = metodoSel,
-                    descripcion = descripcionStr
-                )
+            val mensajeError = controladorIngreso.registrarIngreso(
+                correoUsuarioActual, montoStr, categoriaSel, fechaSel, metodoSel, descripcionStr
             )
 
-            if (resultado == -1L) {
-                Toast.makeText(this, "No se pudo guardar el ingreso", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
+            if (mensajeError == null) {
+                Toast.makeText(this, "¡Ingreso registrado exitosamente!", Toast.LENGTH_SHORT).show()
+                cargarVistaDashboard(nombreUsuarioActual)
+            } else {
+                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
             }
-
-            Toast.makeText(this, "¡Ingreso registrado exitosamente!", Toast.LENGTH_SHORT).show()
-            cargarVistaDashboard(nombreUsuarioActual)
         }
     }
 }

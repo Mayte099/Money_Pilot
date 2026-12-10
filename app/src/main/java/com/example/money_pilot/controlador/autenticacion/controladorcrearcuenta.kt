@@ -1,19 +1,25 @@
-package com.example.money_pilot.Controlador.autenticacion
+package com.example.money_pilot.controlador.autenticacion
 
-import com.example.money_pilot.modelo.Modelousuario
+import com.example.money_pilot.modelo.AppDatosCompartidos
+import com.example.money_pilot.modelo.entity.Usuario
+import java.security.MessageDigest
 
 class controladorcrearcuenta {
 
     companion object {
-        // Guarda los usuarios registrados en memoria (Correo -> Modelousuario)
-        val usuariosRegistrados = HashMap<String, Modelousuario>()
+        private val patronCorreo = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
+        private val patronNombre = Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")
 
-        fun obtenerUsuario(correo: String): Modelousuario? {
-            return usuariosRegistrados[correo.lowercase().trim()]
+        fun hashContrasena(texto: String): String {
+            val bytes = MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8))
+            return bytes.joinToString("") { "%02x".format(it) }
+        }
+
+        fun obtenerUsuario(correo: String): Usuario? {
+            if (correo.isBlank()) return null
+            return AppDatosCompartidos.db.obtenerUsuarioPorCorreo(correo.lowercase().trim())
         }
     }
-
-    private val patronCorreo = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun registrarUsuario(
         nombre: String,
@@ -27,12 +33,17 @@ class controladorcrearcuenta {
             return "Por favor llena todos los campos obligatorios."
         }
 
+        if (!patronNombre.matches(nombre.trim())) {
+            return "El nombre completo solo debe contener letras y espacios."
+        }
+
         val correoLimpio = correo.lowercase().trim()
+
         if (!patronCorreo.matches(correoLimpio)) {
             return "Ingresa un correo electrónico válido (ejemplo: usuario@gmail.com)."
         }
 
-        if (usuariosRegistrados.containsKey(correoLimpio)) {
+        if (obtenerUsuario(correoLimpio) != null) {
             return "Este correo electrónico ya está registrado. Inicia sesión."
         }
 
@@ -44,19 +55,32 @@ class controladorcrearcuenta {
             return "Las contraseñas no coinciden."
         }
 
-        val ingresoInicial = ingresoStr.toDoubleOrNull() ?: 0.0
+        val ingresoInicial = ingresoStr.trim().replace(',', '.').toDoubleOrNull() ?: 0.0
+        if (ingresoInicial < 0.0 || ingresoInicial.isNaN() || ingresoInicial.isInfinite()) {
+            return "Ingresa un ingreso inicial válido."
+        }
 
-        val nuevoUsuario = Modelousuario(
+        val hash = hashContrasena(pass)
+        AppDatosCompartidos.db.cerrarTodasLasSesiones()
+
+        val nuevoUsuario = Usuario(
             nombre = nombre.trim(),
             correo = correoLimpio,
-            contrasena = pass,
+            contrasena = "",
+            contrasenaHash = hash,
             trabaja = trabaja,
-            ingresoInicial = ingresoInicial
+            ingresoInicial = ingresoInicial,
+            sesionActiva = true
         )
 
-        // Guarda las credenciales y datos del usuario registrado
-        usuariosRegistrados[correoLimpio] = nuevoUsuario
+        val insertado = AppDatosCompartidos.db.insertarUsuario(nuevoUsuario)
+        if (insertado == -1L) {
+            return "No se pudo registrar el usuario en la base de datos."
+        }
 
-        return null // Sin errores, registro exitoso
+        AppDatosCompartidos.actualizarPerfil(nombre.trim(), correoLimpio)
+        AppDatosCompartidos.actualizarContrasena(hash)
+
+        return null
     }
 }

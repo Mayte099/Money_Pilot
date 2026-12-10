@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- ScrollView para permitir desplazamiento vertical en la pantalla de inicio -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -6,6 +7,7 @@
     android:fitsSystemWindows="true"
     android:fillViewport="true">
 
+    <!-- Contenedor vertical principal que organiza las secciones del Dashboard -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -15,12 +17,13 @@
         android:paddingTop="48dp"
         android:paddingBottom="20dp">
 
-        <!-- 1. BARRA SUPERIOR (Bada más por la cámara) -->
+        <!-- 1. BARRA SUPERIOR: Botón del Menú Lateral y Logo Header -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp">
 
+            <!-- Botón desplegable para abrir el menú lateral -->
             <ImageButton
                 android:id="@+id/btnMenuLateral"
                 android:layout_width="40dp"
@@ -31,6 +34,7 @@
                 android:contentDescription="Menú"
                 android:src="@android:drawable/ic_menu_sort_by_size" />
 
+            <!-- Nombre/Logo del header -->
             <TextView
                 android:id="@+id/tvLogoHeader"
                 android:layout_width="wrap_content"
@@ -42,7 +46,7 @@
                 android:textStyle="bold" />
         </RelativeLayout>
 
-        <!-- 2. SELECTOR DE MES -->
+        <!-- 2. SELECTOR DE MES Y SUBTÍTULO -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -66,6 +70,7 @@
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
+                <!-- Subtítulo que muestra el mes seleccionado -->
                 <TextView
                     android:id="@+id/tvSubtituloMes"
                     android:layout_width="wrap_content"
@@ -75,21 +80,22 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
+            <!-- Spinner desplegable para elegir el mes -->
             <Spinner
                 android:id="@+id/spMeses"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <!-- 3. BLOQUE DE TRES TARJETAS INTERACTIVAS -->
+        <!-- 3. BLOQUE DE TRES TARJETAS INTERACTIVAS (GASTOS, SALDO Y INGRESOS) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="120dp"
-            android:layout_marginBottom="30dp"
+            android:layout_marginBottom="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Tarjeta Gastos -->
+            <!-- Tarjeta 1: Total Gastos acumulados -->
             <LinearLayout
                 android:id="@+id/cardGastos"
                 android:layout_width="0dp"
@@ -123,7 +129,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Tarjeta Saldo (Centro Vinotinto por defecto) -->
+            <!-- Tarjeta 2: Saldo disponible central en color vino -->
             <LinearLayout
                 android:id="@+id/cardSaldo"
                 android:layout_width="0dp"
@@ -165,7 +171,7 @@
                     android:textSize="9sp" />
             </LinearLayout>
 
-            <!-- Tarjeta Ingresos -->
+            <!-- Tarjeta 3: Total Ingresos acumulados -->
             <LinearLayout
                 android:id="@+id/cardIngresos"
                 android:layout_width="0dp"
@@ -200,7 +206,18 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 4. DISTRIBUCIÓN -->
+        <!-- Mensaje informativo sobre ingreso mensual estimado -->
+        <TextView
+            android:id="@+id/tvIngresoEstimado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:gravity="center"
+            android:text="Sin ingreso mensual estimado"
+            android:textColor="#8B263E"
+            android:textSize="12sp" />
+
+        <!-- 4. DISTRIBUCIÓN DE GASTOS Y GRÁFICA RESUMEN -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -219,6 +236,7 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
+        <!-- Vista de la gráfica reducida del Dashboard -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -245,6 +263,7 @@
                     android:textStyle="bold" />
             </RelativeLayout>
 
+            <!-- Leyenda vertical dinámica con categorías -->
             <LinearLayout
                 android:id="@+id/llLeyendaDashboard"
                 android:layout_width="wrap_content"

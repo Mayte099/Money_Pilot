@@ -69,7 +69,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:text="📋  Gastos"
+        android:text="Gastos"
         android:textColor="#666666"
         android:textSize="15sp" />
 
@@ -95,7 +95,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:text="🎛  Categoría"
+        android:text="Categoría"
         android:textColor="#666666"
         android:textSize="15sp" />
 

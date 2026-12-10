@@ -1,4 +1,6 @@
-package com.example.money_pilot.Controlador.autenticacion
+package com.example.money_pilot.controlador.autenticacion
+
+import com.example.money_pilot.modelo.AppDatosCompartidos
 
 class ControladorLogin {
 
@@ -14,6 +16,7 @@ class ControladorLogin {
         }
 
         val correoLimpio = usuario.lowercase().trim()
+
         if (!patronCorreo.matches(correoLimpio)) {
             return "Ingresa un correo electrónico válido (ejemplo: usuario@gmail.com)."
         }
@@ -23,14 +26,29 @@ class ControladorLogin {
         }
 
         val usuarioRegistrado = controladorcrearcuenta.obtenerUsuario(correoLimpio)
-        if (usuarioRegistrado == null) {
-            return "El correo electrónico no está registrado. Crea una cuenta primero."
-        }
+            ?: return "El correo electrónico no está registrado. Crea una cuenta primero."
 
-        if (usuarioRegistrado.contrasena != contrasena) {
+        val hashIngresado = controladorcrearcuenta.hashContrasena(contrasena)
+        val coincideHash = usuarioRegistrado.contrasenaHash.isNotBlank() &&
+                usuarioRegistrado.contrasenaHash == hashIngresado
+        val coincidePlano = usuarioRegistrado.contrasena.isNotBlank() &&
+                usuarioRegistrado.contrasena == contrasena
+
+        if (!coincideHash && !coincidePlano) {
             return "Contraseña incorrecta. Inténtalo de nuevo."
         }
 
-        return null // Validación exitosa, permite el ingreso
+        AppDatosCompartidos.db.cerrarTodasLasSesiones()
+        AppDatosCompartidos.db.actualizarSesion(correoLimpio, true)
+
+        val hashFinal = if (usuarioRegistrado.contrasenaHash.isNotBlank()) {
+            usuarioRegistrado.contrasenaHash
+        } else {
+            hashIngresado
+        }
+        AppDatosCompartidos.actualizarPerfil(usuarioRegistrado.nombre, usuarioRegistrado.correo)
+        AppDatosCompartidos.actualizarContrasena(hashFinal)
+
+        return null
     }
 }

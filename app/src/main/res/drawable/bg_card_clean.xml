@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Drawable para tarjetas limpias con fondo blanco y esquinas redondeadas de 16dp -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Relleno de color blanco -->
     <solid android:color="@color/white" />
+    <!-- Esquinas curvadas con radio de 16dp -->
     <corners android:radius="16dp" />
 </shape>
